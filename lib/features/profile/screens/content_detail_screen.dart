@@ -1,3 +1,5 @@
+import 'package:cuk_commit/core/constants/color_constants.dart';
+import 'package:cuk_commit/features/matching/models/exclusive_content.dart';
 import 'package:flutter/material.dart';
 
 class ContentDetailScreen extends StatelessWidget {
@@ -14,14 +16,14 @@ class ContentDetailScreen extends StatelessWidget {
           content.title,
           style : TextStyle(
             color: isDarkMode ? Colors.white : Colors.black87,
-            fontWeight: fontWeight.bold,
+            fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
         ),
         backgroundColor: isDarkMode ? Colors.grey.shade900:Colors.white,
         elevation:0,
         iconTheme:IconThemeData(
-          color: isDarkMode ? Colors.grye.shade800,
+          color: isDarkMode ? Colors.grey.shade800 : Colors.black87,
         ),
       ),
       // AppBar
@@ -30,7 +32,7 @@ body: SingleChildScrollView(
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      ClipRect(
+      ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Image.network(
           content.imageUrl,

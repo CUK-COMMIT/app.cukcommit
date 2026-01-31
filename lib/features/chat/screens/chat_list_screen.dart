@@ -338,10 +338,14 @@ class ChatListScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
-
                               child: InkWell(
                                 onTap: () {
                                   // navigate to chat screen with chatRoom object
+                                  Navigator.push(
+                                    context,
+                                    RouteNames.chat,
+                                    arguments: chatRoom,
+                                  );
                                 },
                                 borderRadius: BorderRadius.circular(16),
                                 child: Padding(

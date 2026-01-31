@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/features/chat/models/chat_message.dart';
@@ -202,7 +205,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ],
                 ), //column
               ), //Center
-              : ListView.builder(
+              child: ListView.builder(
                   controller: _scrollController,
                   padding: EdgeInsets.symmetric(
                     vertical: 20, 
@@ -440,7 +443,7 @@ class _ChatScreenState extends State<ChatScreen> {
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             iconColor: Colors.grey,
             iconColorSelected: AppColors.primary,
-            tabIndicatorAnimaDuration: kTabScrollDuration,
+            tabIndicatorAnimDuration: kTabScrollDuration,
             categoryIcons: CategoryIcons(),
             
           ), //CategoryViewConfig
@@ -576,7 +579,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildMessgeItem( ChatMessage message, bool isMe, bool isDarkMode) {
     return Padding(
-      padding: EdgeInserts.symmetric(vertical: 4, horizontal:16),
+      padding: EdgeInsets.symmetric(vertical: 4, horizontal:16),
       child: Row(
         mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -589,7 +592,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 // show reply UI
               },
               child: Column(
-                crossAxisAlignment: isMe ? CrossAxisAligment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 children: [
                   //show reply content if this is a reply message
                   if (message.replyTold != null)
@@ -601,8 +604,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   else if (message.messageType == MessageType.image)
                     _buildImageMessage(message, isMe, isDarkMode)
 
-                  else if(message.messageType == MessageType.vedio)
-                    _buildVideoMessaage(message, isMe, isDarkMode),
+                  else if(message.messageType == MessageType.video)
+                    _buildVideoMessage(message, isMe, isDarkMode),
 
 
                   //show timestamp
@@ -632,7 +635,7 @@ class _ChatScreenState extends State<ChatScreen> {
       mainAxisSize: MainAxisSize.min,
       children:[
         Icon(
-          message.isReal ? Icons.done_all : Icons.done,
+          message.isRead ? Icons.done_all : Icons.done,
           size: 16,
           color: statusColor, 
         ), //Icon
@@ -651,7 +654,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildVideoMessage(ChatMessage message, bool isMe, bool isDarkMode){
     // initialize video controller if not already initialized
     if (!_videoControllers.containsKey(message.id)) {
-      final controller = VideoPlayerController.file(File(message.mediaUrl!))
+      final controller = VideoPlayerController.file(File(message.mediaUrl!));
         controller.initialize().then((_) {
           setState((){});
         });
@@ -665,7 +668,7 @@ class _ChatScreenState extends State<ChatScreen> {
         //navigate to full screen video player
       },
       child: Stack(
-        alignent: Alignment.center,
+        alignment: Alignment.center,
         children: [
           Container(
             decoration: BoxDecoration(
@@ -716,7 +719,7 @@ class _ChatScreenState extends State<ChatScreen> {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: Colors.blackwithValues(alpha: 0.5),
+              color: Colors.black.withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ), //BoxDecoration
             child: Icon(
@@ -819,7 +822,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ), //Border
         ), //BoxDecoration
         child: Column(
-          crossAxisAlignment: CrossAxisAligment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [

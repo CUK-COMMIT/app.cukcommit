@@ -100,7 +100,7 @@ class ExclusiveContentScreen extends StatelessWidget {
       shape : RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Inkwell(
+      child: InkWell(
         onTap: () {
           // Handle content tap
           Navigator.push(
