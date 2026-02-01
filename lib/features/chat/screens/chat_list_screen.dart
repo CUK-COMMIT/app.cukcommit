@@ -21,7 +21,7 @@ class ChatListScreen extends StatelessWidget {
       {
         'id': '1',
         'name': "David",
-        'image': ["assets/images/profile11.jpg"],
+        'image': ["assets/images/user11.jpg"],
         'isOnline': true,
         'gender': "Male",
         'bio': "I am a software engineer",
@@ -33,7 +33,7 @@ class ChatListScreen extends StatelessWidget {
       {
         'id': '2',
         'name': "Emily",
-        'image': ["assets/images/profile21.jpg"],
+        'image': ["assets/images/user21.jpg"],
         'isOnline': true,
         'gender': "Female",
         'bio': "I am a software engineer",
@@ -45,7 +45,7 @@ class ChatListScreen extends StatelessWidget {
       {
         'id': '3',
         'name': "Michael",
-        'image': ["assets/images/profile31.jpg"],
+        'image': ["assets/images/user31.jpg"],
         'isOnline': true,
         'gender': "Male",
         'bio': "I am a software engineer",
@@ -341,7 +341,7 @@ class ChatListScreen extends StatelessWidget {
                               child: InkWell(
                                 onTap: () {
                                   // navigate to chat screen with chatRoom object
-                                  Navigator.push(
+                                  Navigator.pushNamed(
                                     context,
                                     RouteNames.chat,
                                     arguments: chatRoom,
@@ -473,39 +473,48 @@ class ChatListScreen extends StatelessWidget {
                                                               0
                                                           ? (isDarkMode
                                                                 ? Colors.white
-                                                                : AppColors.textPrimaryLight)
+                                                                : AppColors
+                                                                      .textPrimaryLight)
                                                           : (isDarkMode
-                                                                ? Colors.grey.shade400
-                                                                : Colors.grey.shade700),
+                                                                ? Colors
+                                                                      .grey
+                                                                      .shade400
+                                                                : Colors
+                                                                      .grey
+                                                                      .shade700),
                                                       fontWeight:
                                                           chatRoom.unreadCount >
                                                               0
                                                           ? FontWeight.w500
                                                           : FontWeight.normal,
-                                                      overflow: TextOverflow.ellipsis,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
                                                     maxLines: 1,
                                                   ),
                                                 ),
 
                                                 const SizedBox(height: 8),
-                                                if(chatRoom.unreadCount > 0) 
-                                                Container(
-                                                  padding: const EdgeInsets.all(6),
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.primary,
-                                                    shape: BoxShape.circle,
-                                                    // borderRadius: BorderRadius.circular(12),
-                                                  ),
-                                                  child: Text(
-                                                    chatRoom.unreadCount.toString(),
-                                                    style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
+                                                if (chatRoom.unreadCount > 0)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(6),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors.primary,
+                                                      shape: BoxShape.circle,
+                                                      // borderRadius: BorderRadius.circular(12),
+                                                    ),
+                                                    child: Text(
+                                                      chatRoom.unreadCount
+                                                          .toString(),
+                                                      style: TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
                                               ],
                                             ),
                                           ],

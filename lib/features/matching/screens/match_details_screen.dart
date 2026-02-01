@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/color_constants.dart';
 import '../models/match_result.dart';
-import '../services/sharing_service.dart';
+// import '../services/sharing_service.dart';
 
 class MatchDetailsScreen extends StatefulWidget {
   final MatchResult match;
@@ -497,11 +497,11 @@ class _MatchDetailsScreenState
               title: const Text('Share this Photo'),
               onTap: () {
                 Navigator.pop(context);
-                SharingService.shareImages(
-                  context,
-                  widget.match.images[_currentPage],
-                  widget.match.name,
-                );
+                // SharingService.shareImages(
+                //   context,
+                //   widget.match.images[_currentPage],
+                //   widget.match.name,
+                // );
               },
             ),
           ],
@@ -539,8 +539,8 @@ class _MatchDetailsScreenState
               title: const Text('Share Profile Info'),
               onTap: () {
                 Navigator.pop(context);
-                SharingService.shareProfile(
-                    context, widget.match);
+                // SharingService.shareProfile(
+                //     context, widget.match);
               },
             ),
           ],

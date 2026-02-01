@@ -1,4 +1,5 @@
 import 'package:cuk_commit/features/matching/models/exclusive_content.dart';
+import 'package:cuk_commit/features/profile/screens/content_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
@@ -76,9 +77,9 @@ class ExclusiveContentScreen extends StatelessWidget {
           )
           : ListView.builder(
             padding: EdgeInsets.all(16),
-            itemCount: content.length,
+            itemCount: contentList.length,
               itemBuilder: (context, index) {
-                final item = content[index];
+                final item = contentList[index];
                 return _buildContentCard(
                   context,
                   item,

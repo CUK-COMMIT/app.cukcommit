@@ -13,8 +13,7 @@ class NotificationRepository {
       type: NotificationType.match,
       title: 'Match Found',
       message: 'You have a new match with Jane Doe',
-      image:
-          "https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80",
+      image: "assets/images/user11.jpg",
       time: "2 minutes ago",
     ),
     NotificationModel(
@@ -22,8 +21,7 @@ class NotificationRepository {
       type: NotificationType.message,
       title: 'New Message',
       message: 'You have a new message from Jane Doe',
-      image:
-          "https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80",
+      image: "assets/images/user21.jpg",
       time: "1 hour ago",
     ),
     NotificationModel(
@@ -31,8 +29,7 @@ class NotificationRepository {
       type: NotificationType.system,
       title: 'Chat Reminder',
       message: 'You have a new chat reminder',
-      image:
-          "https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80",
+      image: "assets/images/user31.jpg",
       time: "3 days ago",
     ),
   ];
@@ -101,7 +98,7 @@ class NotificationRepository {
       gender: 'Male', // remove gender and roll no from notification
       name: name,
       bio: "You are what my heart desires!",
-      images: ['https://images.unsplash.com/photo-1494790108377-be9c29b29330'],
+      images: ['assets/images/user11.jpg'],
       interests: ["Music", "Movies", "Books", "Travel", "Food", "Gaming"],
       isOnline: true,
       department: "Mathematics",
@@ -110,7 +107,7 @@ class NotificationRepository {
     );
   }
 
-  // Get chat room for a message notification 
+  // Get chat room for a message notification
   Future<ChatRoom> getChatRoomForNotification(String notificationId) async {
     // In production, fetch thid from backend
     // for now, return a mock chat room
@@ -131,7 +128,7 @@ class NotificationRepository {
       userId: 'user-${notification.id}',
       matchId: 'match-${notification.id}',
       matchName: name,
-      matchImage: notification.image ?? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330',
+      matchImage: notification.image ?? 'assets/images/user11.jpg',
       isMatchOnline: true,
       createdAt: DateTime.now().subtract(const Duration(days: 7)),
       lastActivity: DateTime.now().subtract(const Duration(hours: 3)),

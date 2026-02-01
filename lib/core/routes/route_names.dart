@@ -3,13 +3,12 @@ class RouteNames {
   static const String splash = '/';
 
   // auth routes
-  static const String login  = '/login';
+  static const String login = '/login';
   static const String signup = '/signup';
   static const String forgotPassword = '/forgot-password';
   static const String verification = '/verification';
   static const String authGate = '/auth-gate';
   static const String resetPassword = '/reset-password';
-
 
   //onboarding routes
   static const String welcome = '/welcome';
@@ -23,7 +22,11 @@ class RouteNames {
   static const String matchDetails = '/match-details';
   static const String profile = '/profile';
   static const String messages = '/messages';
+  static const String chat = '/chat';
   static const String notifications = '/notification';
-  
+
+  static const String matchPreview = '/match-preview';
+  static const String icebreakers = '/icebreakers';
+  static const String icebreakerDetail = '/icebreaker-detail';
 
 }

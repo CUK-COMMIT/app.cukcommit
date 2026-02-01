@@ -53,10 +53,9 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _decide() async {
     try {
-      final supabase = Supabase.instance.client;
-      final user = supabase.auth.currentUser;
+      final session = Supabase.instance.client.auth.currentSession;
 
-      if (user == null) {
+      if (session == null) {
         _routeTo = RouteNames.login;
       } else {
         final state = await _repo.getOnboardingState();
@@ -78,8 +77,23 @@ class _AuthGateState extends State<AuthGate> {
           }
         }
       }
-    } catch (_) {
-      _routeTo = RouteNames.login;
+    } catch (e) {
+      // If there's an error (e.g., network error), check if user has a valid session
+      // If they do, assume they completed onboarding and route to discover
+      // This prevents logging out users when they open the app offline
+      final session = Supabase.instance.client.auth.currentSession;
+
+      if (session != null) {
+        // User is logged in but we can't fetch onboarding state (likely offline)
+        // Default to discover screen to keep them logged in
+        debugPrint(
+          "AuthGate: Error fetching onboarding state (likely offline), but user has valid session. Routing to discover.",
+        );
+        _routeTo = RouteNames.discover;
+      } else {
+        // No session, route to login
+        _routeTo = RouteNames.login;
+      }
     } finally {
       if (!mounted) return;
       setState(() => _loading = false);

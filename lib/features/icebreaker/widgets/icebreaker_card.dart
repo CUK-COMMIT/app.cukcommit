@@ -12,7 +12,7 @@ class IcebreakerCard extends StatelessWidget {
     required this.icebreaker,
     this.answer,
     this.onTap,
-    required this.isCompact,
+    this.isCompact = false,
   });
 
   @override

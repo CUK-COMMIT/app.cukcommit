@@ -1,9 +1,12 @@
 
 // Edit profile_screen part-20 time->1:20
 
-// icebreaker_card.dart 15th line this.isCompact = False;
-
+import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/features/icebreaker/models/icebreaker.dart';
+import 'package:cuk_commit/features/icebreaker/providers/icebreaker_provider.dart';
+import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_card.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class IcebreakerListScreen extends StatefulWidget {
   const IcebreakerListScreen({super.key});
@@ -63,7 +66,7 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
             if (provider.error != null) {
               return Center(
                 child: Column(
-                  mainAxisAligment: MainAxisAligment.center,
+                  mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                         Text(
                             'Error loading icebreakers',
@@ -82,13 +85,13 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
             }   
 
             final answeredIcebreakers = provider.getAnsweredIcebreakers();
-            final unansweredIcebreaker = provide.getUnansweredIcebreakers();
+            final unansweredIcebreaker = provider.getUnansweredIcebreakers();
 
           return Column(
             children: [
               // Custom styled tabbar
               Container(
-                margin: EdgeInserts.fromLTRB(16, 16,16, 8),
+                margin: EdgeInsets.fromLTRB(16, 16,16, 8),
                 height: 48,
                 decoration: BoxDecoration(
                   color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
@@ -197,9 +200,10 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                         itemCount: unansweredIcebreaker.length,
                         itemBuilder: (context, index) {
                           final icebreaker = unansweredIcebreaker[index];
-                          return IcebreakerCard(
+                          return IcebreakerCard( // check
                             icebreaker: icebreaker,
-                            onTap: () => _navigateToIcebreakerDetail(context, icebreaker)
+                            onTap: () => _navigateToIcebreakerDetail(context, icebreaker),
+                            isCompact: false,
                           );
                         },
                       ),
@@ -238,7 +242,8 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                           return IcebreakerCard(
                             icebreaker: icebreaker,
                             answer: answers.isNotEmpty ? answers.first.answer : null,
-                            onTap: () => _navigateToIcebreakerDetail(context, icebreaker)
+                            onTap: () => _navigateToIcebreakerDetail(context, icebreaker),
+                            // isCompact: false,
                           );
                         },
                       ),
@@ -254,5 +259,10 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
   }
   void _navigateToIcebreakerDetail(BuildContext context, Icebreaker icebreaker) {
     // navigate to icebreaker detail page
+    Navigator.pushNamed(
+      context,
+      RouteNames.icebreakerDetail,
+      arguments: icebreaker,
+    );
   }
 }

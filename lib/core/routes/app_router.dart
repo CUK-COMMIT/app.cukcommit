@@ -1,4 +1,5 @@
 import 'package:cuk_commit/features/chat/screens/chat_list_screen.dart';
+import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:cuk_commit/features/matching/screens/match_details_screen.dart';
 import 'package:cuk_commit/features/notifications/screens/notifications_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/student_verification_screen.dart';
@@ -122,7 +123,8 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const DiscoverScreen());
 
       case RouteNames.matchDetails:
-        return MaterialPageRoute(builder: (_) => const MatchDetailsScreen());
+        final MatchResult match = settings.arguments as MatchResult;
+        return MaterialPageRoute(builder: (_) =>  MatchDetailsScreen(match: match));
 
       case RouteNames.messages:
         return MaterialPageRoute(builder: (_) => const ChatListScreen());

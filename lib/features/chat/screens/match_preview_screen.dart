@@ -1,8 +1,13 @@
 
 // chat_list_screen.dart change part-19 1:38-4:32
 
+import 'package:cuk_commit/core/constants/color_constants.dart';
+import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/widgets/custom_button.dart';
+import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dating_application/features/matching/models/match_result.dart';
+import 'package:cuk_commit/features/matching/models/match_result.dart';
+import 'package:provider/provider.dart';
 
 class MatchPreviewScreen extends StatelessWidget {
   final MatchResult match;
@@ -18,8 +23,8 @@ class MatchPreviewScreen extends StatelessWidget {
       body: Container(
         decoration: BoxDecoration(
             gradient: LinearGradient(
-                begin: Aligment.topCenter,
-                end: Aligment.bottomCenter,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
                     isDarkMode ? Colors.black : Colors.white,
                     isDarkMode ? Colors.grey.shade900 : Colors.grey.shade100,
@@ -36,7 +41,7 @@ class MatchPreviewScreen extends StatelessWidget {
                     child: IconButton(
                         onPressed: () => Navigator.pop(context),
                         icon: Container(
-                            padding: EdgeInserts.all(8),
+                            padding: EdgeInsets.all(8),
                             decoration: BoxDecoration(
                                 color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
                                 shape: BoxShape.circle,
@@ -78,7 +83,7 @@ class MatchPreviewScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                            'You and ${match.match} have liked each other',
+                            'You and ${match.name} have liked each other',
                             style: TextStyle(
                                 color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
                                 fontSize: 16,
@@ -108,7 +113,7 @@ class MatchPreviewScreen extends StatelessWidget {
 
                                 //profile images
                                 Row(
-                                    mainAxisAligment: MainAxisAligment.center,
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                         Hero(
                                             tag: 'user-profile', 
@@ -159,7 +164,7 @@ class MatchPreviewScreen extends StatelessWidget {
                                                     ],
                                                     image: DecorationImage(
                                                         image: AssetImage(
-                                                           match.imaages[0]
+                                                           match.images[0]
                                                         ),
                                                         fit: BoxFit.cover,
                                                     ),
@@ -205,7 +210,7 @@ class MatchPreviewScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                            '${match.age} . ${match.distance}',
+                            '${match.year} . ${match.department}',
                             style: TextStyle(
                                 color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                                 fontSize: 16,
@@ -231,9 +236,9 @@ class MatchPreviewScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                    TextButton(
                     onPressed: () => Navigator.pop(context),
-                      style: TextStyle(
-                        color: isDarkMode ? Colors.white : Colors.black,
-                        fontSize: 16,
+                      style: TextButton.styleFrom(
+                        foregroundColor: isDarkMode ? Colors.white : Colors.black,
+                        // fontSize: 16,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -287,10 +292,10 @@ class MatchPreviewScreen extends StatelessWidget {
         );
 
         //Get or create chat room
-        final chatRoom = await chatProvider.getOrCreateChatRoom(
+        final chatRoom = await chatProvider.getOrCreateChatRoomForMatch(
             match.id,
             match.name,
-            match.imaages[0],
+            match.images[0],
             match.isOnline,
         );
 
@@ -300,7 +305,7 @@ class MatchPreviewScreen extends StatelessWidget {
         // navigate to chat screen
         Navigator.pushReplacementNamed(
           context,
-          RouteNames.chat,
+          RouteNames.messages, // maybe error change abhay
           arguments: chatRoom,
         );
     } catch (e){

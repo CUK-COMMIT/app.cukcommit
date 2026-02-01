@@ -11,8 +11,7 @@ class ChatRepository {
         userId: 'current_user',
         createdAt: DateTime.now().subtract(const Duration(days: 3)),
         matchId: '1',
-        matchImage:
-            'https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=870&q=80',
+        matchImage: 'assets/images/user11.jpg',
         isMatchOnline: true,
         lastActivity: DateTime.now().subtract(const Duration(minutes: 2)),
         lastMessage: ChatMessage(
@@ -31,8 +30,7 @@ class ChatRepository {
         userId: "current_user",
         createdAt: DateTime.now().subtract(const Duration(days: 5)),
         matchId: '3',
-        matchImage:
-            'https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=870&q=80',
+        matchImage: 'assets/images/user21.jpg',
         isMatchOnline: true,
         lastActivity: DateTime.now().subtract(const Duration(hours: 1)),
         lastMessage: ChatMessage(
@@ -52,8 +50,7 @@ class ChatRepository {
         userId: "current_user",
         createdAt: DateTime.now().subtract(const Duration(days: 7)),
         matchId: '4',
-        matchImage:
-            'https://images.unsplash.com/photo-1511485977113-f34c92461ad9?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=870&q=80',
+        matchImage: 'assets/images/user31.jpg',
         isMatchOnline: true,
         lastActivity: DateTime.now().subtract(const Duration(hours: 3)),
         lastMessage: ChatMessage(
@@ -214,7 +211,11 @@ class ChatRepository {
     //3. Potentially notify the other user or update thier chat view
   }
 
-  Future<void> reportUser(String userId, String reportedUserId, String reason) async {
+  Future<void> reportUser(
+    String userId,
+    String reportedUserId,
+    String reason,
+  ) async {
     //simulate network delay
     await Future.delayed(const Duration(milliseconds: 800));
 
@@ -239,5 +240,4 @@ class ChatRepository {
     //2. update chat settings or hide the chat
     //3. Potentially notify the other user or update thier chat view
   }
-
 }

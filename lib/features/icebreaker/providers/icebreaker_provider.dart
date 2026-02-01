@@ -11,7 +11,7 @@ class IcebreakerProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  IcebreakerProvider({required IcebreakerRepository repository})
+  IcebreakerProvider({required IcebreakerRepository repository}) 
     : _repository = repository {
     _loadIcebreakers();
   }
@@ -78,14 +78,16 @@ class IcebreakerProvider with ChangeNotifier {
     }
   }
 
-  List<Icebreaker> getUnansweredIcebreaker() {
+  
+
+  List<Icebreaker> getUnansweredIcebreakers() {
     return _icebreakers.where((icebreaker) => 
     !_userAnswers.containsKey(icebreaker.id) ||
     _userAnswers[icebreaker.id]!.isEmpty
     ).toList();
   } 
 
-  List<Icebreaker> getAnsweredIcebreaker() {
+  List<Icebreaker> getAnsweredIcebreakers() {
     return _icebreakers.where((icebreaker) => 
     _userAnswers.containsKey(icebreaker.id) &&
     _userAnswers[icebreaker.id]!.isNotEmpty

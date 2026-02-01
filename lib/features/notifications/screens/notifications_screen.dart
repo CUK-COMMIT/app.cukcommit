@@ -302,21 +302,19 @@ class NotificationsScreen extends StatelessWidget {
       // show error message
       if (context.mounted) {
         Navigator.pop(context); // remove loading dialog
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: Colors.red,
-          ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
         );
       }
     }
   }
 
-  void _showSystemNotification(BuildContext context, NotificationModel notification) {
+  void _showSystemNotification(
+    BuildContext context,
+    NotificationModel notification,
+  ) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -384,7 +382,7 @@ class NotificationsScreen extends StatelessWidget {
     if (notification.image != null) {
       return CircleAvatar(
         radius: 24,
-        backgroundImage: NetworkImage(notification.image!),
+        backgroundImage: AssetImage(notification.image!),
         backgroundColor: isDarkMode
             ? Colors.grey.shade800
             : Colors.grey.shade200,

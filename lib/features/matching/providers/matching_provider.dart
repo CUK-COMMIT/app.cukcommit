@@ -527,4 +527,6 @@ class MatchingProvider extends ChangeNotifier {
     await refreshMatches(resetIndex: true);
     await _loadExclusiveContent();
   }
+
+  availableExclusiveContent() {}
 }
