@@ -17,14 +17,14 @@ class ProfileScreen extends StatelessWidget {
     //Dummy user data
     final Map<String, dynamic> userData = {
       'name': 'John Doe',
-      'year': 2,
+      'year': '2',
       'gender': 'Male',
       'bio':
           'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
       'images': [
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1a?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=880&q=80',
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1a?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=880&q=80',
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1a?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=880&q=80',
+        'assets/images/user11.jpg',
+        'assets/images/user12.jpg',
+        'assets/images/user21.jpg',
       ],
       'interests': ['Sports', 'Music', 'Movies', 'Books', 'Travel', 'Games'],
       'department': "CSE",
@@ -47,7 +47,7 @@ class ProfileScreen extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     // profile image
-                    Image.network(
+                    Image.asset(
                       userData['images'][0],
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
@@ -124,7 +124,9 @@ class ProfileScreen extends StatelessWidget {
               actions: [
                 IconButton(
                   icon: Icon(Icons.settings_outlined),
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.pushNamed(context, RouteNames.settings);
+                  },
                 ),
               ],
             ),
@@ -289,6 +291,14 @@ class ProfileScreen extends StatelessWidget {
 
                     const SizedBox(height: 12),
                     _infoItem(
+                      icon: Icons.person_rounded,
+                      label: "Gender",
+                      value: userData['gender'] ?? "Not specified",
+                      isDarkMode: isDarkMode,
+                    ),
+
+                    const SizedBox(height: 8),
+                    _infoItem(
                       icon: Icons.apartment,
                       label: "Department",
                       value: userData['department'] ?? "Not specified",
@@ -299,7 +309,7 @@ class ProfileScreen extends StatelessWidget {
                     _infoItem(
                       icon: Icons.school,
                       label: "Program",
-                      value: userData['gender'] ?? "Not specified",
+                      value: userData['program'] ?? "Not specified",
                       isDarkMode: isDarkMode,
                     ),
 
@@ -307,7 +317,7 @@ class ProfileScreen extends StatelessWidget {
                     _infoItem(
                       icon: Icons.calendar_today,
                       label: "Year",
-                      value: userData['year'] ?? "Not specified",
+                      value: userData['year']?.toString() ?? "Not specified",
                       isDarkMode: isDarkMode,
                     ),
 
@@ -344,7 +354,7 @@ class ProfileScreen extends StatelessWidget {
               child: Consumer<IcebreakerProvider>(
                 builder: (context, icebreakerProvider, child) {
                   final answeredIcebreakers = icebreakerProvider
-                      .getAnsweredIcebreaker();
+                      .getAnsweredIcebreakers();
 
                   if (answeredIcebreakers.isEmpty) {
                     return Container(); // don't show anything if no answered icebreakers
@@ -377,7 +387,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
 
                       SizedBox(
-                        height: 200,
+                        height: 250,
                         child: ListView.builder(
                           scrollDirection: Axis.horizontal,
                           padding: EdgeInsets.symmetric(horizontal: 16),
@@ -405,7 +415,9 @@ class ProfileScreen extends StatelessWidget {
                               ),
                               child: IcebreakerCard(
                                 icebreaker: icebreaker,
-                                answer: answers.isNotEmpty ? answers.first.answer : null,
+                                answer: answers.isNotEmpty
+                                    ? answers.first.answer
+                                    : null,
                                 isCompact: true,
                                 onTap: () {
                                   // navigate to icebreaker detail page
