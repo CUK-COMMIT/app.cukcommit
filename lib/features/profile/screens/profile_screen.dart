@@ -124,7 +124,9 @@ class ProfileScreen extends StatelessWidget {
               actions: [
                 IconButton(
                   icon: Icon(Icons.settings_outlined),
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.pushNamed(context, RouteNames.settings);
+                  },
                 ),
               ],
             ),
