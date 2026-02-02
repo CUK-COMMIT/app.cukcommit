@@ -93,7 +93,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     final provider = Provider.of<ProfileProvider>(context);
     final matchingProvider = Provider.of<MatchingProvider>(context);
 
-    bool isPremium = provider.isPremium ?? false;
+    bool isPremium = provider.isPremium;
 
     return Scaffold(
       backgroundColor: isDarkMode

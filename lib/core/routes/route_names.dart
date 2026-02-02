@@ -24,9 +24,15 @@ class RouteNames {
   static const String messages = '/messages';
   static const String chat = '/chat';
   static const String notifications = '/notification';
+  static const String settings = '/settings';
+  static const String editProfile = '/edit-profile';
+
+  // static const String editInterests = '/edit-interests';
+  // static const String managePhotos = '/manage-photos';
+  static const String premium = '/premium';
+  static const String exclusiveContent = '/exclusive-content';
 
   static const String matchPreview = '/match-preview';
   static const String icebreakers = '/icebreakers';
   static const String icebreakerDetail = '/icebreaker-detail';
-
 }

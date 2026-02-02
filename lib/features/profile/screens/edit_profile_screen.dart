@@ -231,6 +231,70 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         },
                       ),
                     ),
+                    _buildCard(
+                      isDarkMode: isDarkMode,
+                      cardColor: cardColor,
+                      child: _buildTextField(
+                        controller: _bioController,
+                        labelText: 'Bio',
+                        icon: Icons.person_outline,
+                        isDarkMode: isDarkMode,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your bio';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    _buildCard(
+                      isDarkMode: isDarkMode,
+                      cardColor: cardColor,
+                      child: _buildTextField(
+                        controller: _yearController,
+                        labelText: 'Year',
+                        icon: Icons.person_outline,
+                        isDarkMode: isDarkMode,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your year';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    _buildCard(
+                      isDarkMode: isDarkMode,
+                      cardColor: cardColor,
+                      child: _buildTextField(
+                        controller: _departmentController,
+                        labelText: 'Department',
+                        icon: Icons.person_outline,
+                        isDarkMode: isDarkMode,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your department';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    _buildCard(
+                      isDarkMode: isDarkMode,
+                      cardColor: cardColor,
+                      child: _buildTextField(
+                        controller: _programController,
+                        labelText: 'Program',
+                        icon: Icons.person_outline,
+                        isDarkMode: isDarkMode,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your program';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
 
                     const SizedBox(height: 32),
 

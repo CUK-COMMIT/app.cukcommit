@@ -5,16 +5,16 @@ import '../repositories/profile_repository.dart';
 
 class ProfileProvider extends ChangeNotifier {
   final ProfileRepository _repository;
-  
+
   ProfileDetails? _profile;
   List<ProfilePhoto>? _photos = [];
   bool _isLoading = false;
   String? _error;
 
   ProfileProvider({required ProfileRepository repository})
-    : _repository = repository{
-      _loadUserProfile();
-    }
+    : _repository = repository {
+    _loadUserProfile();
+  }
 
   ProfileDetails? get profileDetails => _profile;
   List<ProfilePhoto>? get userPhotos => _photos;
@@ -28,7 +28,7 @@ class ProfileProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    try{
+    try {
       _profile = await _repository.getProfileDetails("current_user");
       _photos = await _repository.getUserPhotos("current_user");
     } catch (e) {
@@ -52,7 +52,7 @@ class ProfileProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
-    }  
+    }
   }
 
   Future<void> updateProfilePhoto(List<ProfilePhoto> updatedPhotos) async {
@@ -78,6 +78,17 @@ class ProfileProvider extends ChangeNotifier {
 
     try {
       await _repository.updatePreferences(preferences);
+      // Update local profile with new preferences
+      if (_profile != null) {
+        // Convert Map<String, dynamic> to Map<String, bool>
+        final Map<String, bool> boolPreferences = {};
+        preferences.forEach((key, value) {
+          if (value is bool) {
+            boolPreferences[key] = value;
+          }
+        });
+        _profile = _profile!.copyWith(preferences: boolPreferences);
+      }
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -101,7 +112,6 @@ class ProfileProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
 
   Future<void> getProfileDetails(String userId) async {
     _profile = await _repository.getProfileDetails(userId);

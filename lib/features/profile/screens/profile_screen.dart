@@ -1,5 +1,6 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
+import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/features/icebreaker/providers/icebreaker_provider.dart';
 import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_card.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
@@ -140,7 +141,9 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     // edit profile button
                     ElevatedButton.icon(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.pushNamed(context, RouteNames.editProfile);
+                      },
                       label: Text("Edit Profile"),
                       icon: Icon(Icons.edit),
                       style: ElevatedButton.styleFrom(
@@ -379,7 +382,9 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             TextButton(
-                              onPressed: () {},
+                              onPressed: () {
+                                Navigator.pushNamed(context, RouteNames.icebreakers);
+                              },
                               child: Text("See all"),
                             ),
                           ],

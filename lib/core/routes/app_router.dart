@@ -1,9 +1,17 @@
 import 'package:cuk_commit/features/chat/screens/chat_list_screen.dart';
+import 'package:cuk_commit/features/chat/screens/match_preview_screen.dart';
+import 'package:cuk_commit/features/icebreaker/models/icebreaker.dart';
+import 'package:cuk_commit/features/icebreaker/screens/icebreaker_detail_screen.dart';
+import 'package:cuk_commit/features/icebreaker/screens/icebreaker_list_screen.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:cuk_commit/features/matching/screens/match_details_screen.dart';
 import 'package:cuk_commit/features/notifications/screens/notifications_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/student_verification_screen.dart';
+import 'package:cuk_commit/features/profile/screens/edit_profile_screen.dart';
+import 'package:cuk_commit/features/profile/screens/exclusive_content_screen.dart';
+import 'package:cuk_commit/features/profile/screens/premium_screen.dart';
 import 'package:cuk_commit/features/profile/screens/profile_screen.dart';
+import 'package:cuk_commit/features/profile/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/auth_gate.dart';
@@ -129,11 +137,34 @@ class AppRouter {
       case RouteNames.messages:
         return MaterialPageRoute(builder: (_) => const ChatListScreen());
 
+      case RouteNames.matchPreview:
+        final MatchResult match = settings.arguments as MatchResult;
+        return MaterialPageRoute(builder: (_) =>  MatchPreviewScreen(match: match));
+
       case RouteNames.profile:
         return MaterialPageRoute(builder: (_) => const ProfileScreen());
+
+      case RouteNames.settings:
+        return MaterialPageRoute(builder: (_) => const SettingsScreen());
+
+      case RouteNames.editProfile:
+        return MaterialPageRoute(builder: (_) => const EditProfileScreen());
+
+      case RouteNames.premium:
+        return MaterialPageRoute(builder: (_) => const PremiumScreen());
+
+      case RouteNames.exclusiveContent:
+        return MaterialPageRoute(builder: (_) => const ExclusiveContentScreen());
       
       case RouteNames.notifications:
         return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+      
+      case RouteNames.icebreakers:
+        return MaterialPageRoute(builder: (_) => const IcebreakerListScreen());
+      
+      case RouteNames.icebreakerDetail:
+        final Icebreaker icebreaker = settings.arguments as Icebreaker;
+        return MaterialPageRoute(builder: (_) =>  IcebreakerDetailScreen(icebreaker: icebreaker));
 
       default:
         //  IMPORTANT: never show "No route defined" for deep links
