@@ -67,6 +67,7 @@ class AttachmentOptions extends StatelessWidget {
                 ],
             ),
             const SizedBox(height: 20),
+<<<<<<< HEAD
           ]
         ),
         // decoration: BoxDecoration(
@@ -106,6 +107,10 @@ class AttachmentOptions extends StatelessWidget {
         //     ),
         //   ],
         // ),
+=======
+          ],
+        ),
+>>>>>>> bfafe5e712ae269e809a3e87232c84fcf2c4f1ce
       ),
     );
   }
