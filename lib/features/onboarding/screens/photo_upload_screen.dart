@@ -10,7 +10,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 class PhotoUploadScreen extends StatefulWidget {
-  const PhotoUploadScreen({super.key});
+  final bool fromSettings;
+
+  const PhotoUploadScreen({super.key, this.fromSettings = false});
 
   static const int maxPhotos = OnboardingProvider.maxPhotos;
 
@@ -128,15 +130,16 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                     itemCount: maxPhotos,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                    ),
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                        ),
                     itemBuilder: (context, index) {
                       final url = provider.photoSlots[index];
                       final hasPhoto = url != null;
 
-                      final isUploadingThisTile = provider.isUploading &&
+                      final isUploadingThisTile =
+                          provider.isUploading &&
                           provider.uploadingIndex == index;
 
                       return GestureDetector(
@@ -168,8 +171,8 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                               color: hasPhoto
                                   ? AppColors.primary.withOpacity(0.85)
                                   : (isDarkMode
-                                      ? Colors.grey.shade700
-                                      : Colors.grey.shade300),
+                                        ? Colors.grey.shade700
+                                        : Colors.grey.shade300),
                               width: 1.2,
                             ),
                             boxShadow: hasPhoto
@@ -201,14 +204,17 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                                           ),
                                           loadingBuilder:
                                               (context, child, progress) {
-                                            if (progress == null) return child;
-                                            return const Center(
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2.5,
-                                                color: AppColors.primary,
-                                              ),
-                                            );
-                                          },
+                                                if (progress == null)
+                                                  return child;
+                                                return const Center(
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2.5,
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
+                                                );
+                                              },
                                         ),
                                       )
                                     : Center(
@@ -260,15 +266,21 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                               await provider.completePhotoStep();
 
                               if (!context.mounted) return;
-                              Navigator.pushReplacementNamed(
-                                context,
-                                RouteNames.interests,
-                              );
+
+                              // Navigate back to settings if opened from settings
+                              if (widget.fromSettings) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.pushReplacementNamed(
+                                  context,
+                                  RouteNames.interests,
+                                );
+                              }
                             } catch (e) {
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("$e")),
-                              );
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text("$e")));
                             }
                           }
                         : null,
@@ -280,15 +292,19 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      disabledBackgroundColor:
-                          isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                      disabledForegroundColor:
-                          isDarkMode ? Colors.grey.shade600 : Colors.grey.shade500,
+                      disabledBackgroundColor: isDarkMode
+                          ? Colors.grey.shade800
+                          : Colors.grey.shade300,
+                      disabledForegroundColor: isDarkMode
+                          ? Colors.grey.shade600
+                          : Colors.grey.shade500,
                     ),
                     child: const Text(
                       AppStrings.next,
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -334,12 +350,16 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                 ),
 
                 ListTile(
-                  leading: const Icon(Icons.fullscreen_rounded,
-                      color: AppColors.primary),
+                  leading: const Icon(
+                    Icons.fullscreen_rounded,
+                    color: AppColors.primary,
+                  ),
                   title: Text(
                     "View photo",
                     style: TextStyle(
-                      color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                      color: isDarkMode
+                          ? Colors.white
+                          : AppColors.textPrimaryLight,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -360,11 +380,16 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                 ),
 
                 ListTile(
-                  leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.red,
+                  ),
                   title: Text(
                     "Remove photo",
                     style: TextStyle(
-                      color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                      color: isDarkMode
+                          ? Colors.white
+                          : AppColors.textPrimaryLight,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -415,12 +440,16 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                 ),
 
                 ListTile(
-                  leading: const Icon(Icons.photo_library_outlined,
-                      color: AppColors.primary),
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primary,
+                  ),
                   title: Text(
                     "Choose from gallery",
                     style: TextStyle(
-                      color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                      color: isDarkMode
+                          ? Colors.white
+                          : AppColors.textPrimaryLight,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -450,12 +479,16 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                 ),
 
                 ListTile(
-                  leading: const Icon(Icons.camera_alt_outlined,
-                      color: AppColors.primary),
+                  leading: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primary,
+                  ),
                   title: Text(
                     "Take a photo",
                     style: TextStyle(
-                      color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                      color: isDarkMode
+                          ? Colors.white
+                          : AppColors.textPrimaryLight,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

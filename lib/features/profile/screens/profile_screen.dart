@@ -327,7 +327,10 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 32),
 
                     OutlinedButton.icon(
-                      onPressed: () {},
+                      onPressed: () {
+                        // navigate to settings
+                        Navigator.pushNamed(context, RouteNames.settings);
+                      },
                       label: Text("Settings"),
                       icon: Icon(Icons.settings_outlined),
                       style: OutlinedButton.styleFrom(

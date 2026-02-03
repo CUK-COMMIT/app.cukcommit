@@ -136,6 +136,7 @@ class ChatListScreen extends StatelessWidget {
                           return GestureDetector(
                             onTap: () {
                               //navigate to match priview
+                              Navigator.pushNamed(context, RouteNames.matchPreview, arguments: match);
                             },
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 8),

@@ -1,11 +1,16 @@
 // import 'dart:io';
 
 // import 'package:cuk_commit/core/enums/message_type.dart';
+// import 'package:cuk_commit/core/routes/route_names.dart';
 // import 'package:flutter/material.dart';
 // import 'package:cuk_commit/core/constants/color_constants.dart';
 // import 'package:cuk_commit/features/chat/models/chat_message.dart';
 // import 'package:cuk_commit/features/chat/models/chat_room.dart';
 // import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
+// import 'package:cuk_commit/features/chat/utils/media_handler.dart';
+// import 'package:cuk_commit/features/chat/widgets/attachment_options.dart';
+// import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_suggestion_widget.dart';
+// import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 // import 'package:image_picker/image_picker.dart';
 // import 'package:provider/provider.dart';
 // import 'package:video_player/video_player.dart';
@@ -14,16 +19,6 @@
 
 // class ChatScreen extends StatefulWidget {
 //   final ChatRoom chatRoom;
-//   //chat_list_screen.dart
-  
-//   // child :InKWell(
-//   // //navigate to chat screen with the chatroom object
-//     //   onTap: () {
-//     //     Navigator.push(
-//     //       context,
-//     //       RouteNames.chat,
-//     //       arguments: chatRoom,
-//     //     );
 
 //   const ChatScreen({super.key, required this.chatRoom});
 
@@ -64,6 +59,17 @@
 //     }
 //   }
 
+//   @override
+//   void dispose() {
+//     for (var controller in _videoControllers.values) {
+//       controller.dispose();
+//     }
+//     _messageController.dispose();
+//     _scrollController.dispose();
+//     _messageFocusNode.dispose();
+//     super.dispose();
+//   }
+
 //   void _scrollToBottom() {
 //     if (_scrollController.hasClients) {
 //       _scrollController.animateTo(
@@ -73,8 +79,6 @@
 //       );
 //     }
 //   }
-
-
 
 //   @override
 //   Widget build(BuildContext context) {
@@ -94,10 +98,10 @@
 //         leading: IconButton(
 //           onPressed: () => Navigator.pop(context),
 //           icon: Icon(
-//             Icons.arrow_back_ios, 
+//             Icons.arrow_back_ios,
 //             color: isDarkMode ? Colors.white : Colors.grey.shade800,
 //             size:20,
-//           ),// icon 
+//           ),// icon
 //         ),//iconButton
 //         title: Row(
 //           children: [
@@ -161,6 +165,168 @@
 //           IconButton(
 //             onPressed: () {
 //               // show options menu
+//               showModalBottomSheet(
+//                 context: context,
+//                 backgroundColor: isDarkMode ? Colors.white : Colors.grey.shade800,
+//                 shape: RoundedRectangleBorder(
+//                   borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+//                 ),
+//                 builder: (context) => Container(
+//                   padding: EdgeInsets.all(16),
+//                   child: Column(
+//                     mainAxisSize: MainAxisSize.min,
+//                     children: [
+//                       ListTile(
+//                         leading: Icon(
+//                           Icons.person,
+//                           color: isDarkMode ? Colors.white : Colors.grey.shade800,
+//                         ),
+//                         title: Text(
+//                           'View Profile',
+//                           style: TextStyle(
+//                             color: isDarkMode ? Colors.white : Colors.grey.shade800,
+//                           ),
+//                         ),
+//                         onTap: _viewMatchProfile,
+//                       ),
+//                       ListTile(
+//                         leading: Icon(
+//                           Icons.block,
+//                           color: Colors.red.shade400,
+//                         ),
+//                         title: Text(
+//                           'Block User',
+//                           style: TextStyle(
+//                             color: Colors.red.shade400,
+//                           ),
+//                         ),
+//                         onTap: _blockUser,
+//                       ),
+//                       ListTile(
+//                         leading: Icon(
+//                           Icons.report,
+//                           color: Colors.orange.shade400,
+//                         ),
+//                         title: Text(
+//                           'Report User',
+//                           style: TextStyle(
+//                             color: Colors.orange.shade400,
+//                           ),
+//                         ),
+//                         onTap: () async {
+//                           // close bottomsheet first
+//                           Navigator.pop(context);
+
+//                           // get the current theme
+//                           final bgColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
+//                           final textColor = isDarkMode ? Colors.white : Colors.black87;
+
+//                           //show reason selection dialog with enhanced UI
+//                           final String ? reason = await showDialog<String>(
+//                             context: context,
+//                             builder: (context) => Dialog(
+//                               backgroundColor: bgColor,
+//                               shape: RoundedRectangleBorder(
+//                                 borderRadius: BorderRadius.circular(15),
+//                               ),
+//                               child: Padding(
+//                                 padding: EdgeInsets.all(16.0),
+//                                 child: Column(
+//                                   mainAxisSize: MainAxisSize.min,
+//                                   crossAxisAlignment: CrossAxisAlignment.start,
+//                                   children: [
+//                                     Row(
+//                                       mainAxisAlignment: MainAxisAlignment.center,
+//                                       children: [
+//                                         Icon(
+//                                           Icons.report_problem,
+//                                           color: Colors.orange.shade600,
+//                                           size: 28,
+//                                         ),
+//                                         const SizedBox(width: 10),
+//                                         Text(
+//                                           'Report ${widget.chatRoom.matchName}',
+//                                           style: TextStyle(
+//                                             fontSize: 18,
+//                                             fontWeight: FontWeight.bold,
+//                                             color: textColor,
+//                                           ),
+//                                         ),
+//                                       ],
+//                                     ),
+//                                     const SizedBox(height: 16),
+//                                     Text(
+//                                       'Why are you reporting this user?',
+//                                       style: TextStyle(
+//                                         color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+//                                         fontWeight: FontWeight.w600,
+//                                       ),
+//                                     ),
+//                                     const SizedBox(height: 16),
+//                                     _buildReasonOption(
+//                                       context,
+//                                       isDarkMode,
+//                                       'Inappropriate content',
+//                                       Icons.image_not_supported,
+//                                     ),
+//                                     _buildReasonOption(
+//                                       context,
+//                                       isDarkMode,
+//                                       'Harassment',
+//                                       Icons.face,
+//                                     ),
+//                                     _buildReasonOption(
+//                                       context,
+//                                       isDarkMode,
+//                                       'Fake profile',
+//                                       Icons.person_off,
+//                                     ),
+//                                     _buildReasonOption(
+//                                       context,
+//                                       isDarkMode,
+//                                       'Spam',
+//                                       Icons.mark_chat_unread,
+//                                     ),
+//                                     _buildReasonOption(
+//                                       context,
+//                                       isDarkMode,
+//                                       'Other',
+//                                       Icons.more_horiz,
+//                                     ),
+//                                     const SizedBox(height: 8),
+//                                     Align(
+//                                       alignment: Alignment.centerRight,
+//                                       child: TextButton(
+//                                         onPressed: () => Navigator.pop(context),
+//                                         child: Text('Cancel'),
+//                                         style: TextButton.styleFrom(
+//                                           foregroundColor: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+//                                         ),
+//                                       ),
+//                                     ),
+//                                   ],
+//                                 ),
+//                               ),
+//                             ),
+//                           );
+
+//                           if (reason != null) {
+//                             // show enhanced loading indicator
+//                             _reportUser(reason);
+//                           }
+//                         },
+//                       ),
+//                       ListTile(
+//                         leading: Icon(Icons.file_upload),
+//                         title: Text('File'),
+//                         onTap: () {
+//                           Navigator.pop(context);
+//                         },
+//                       ),
+//                     ],
+//                   ),
+//                 ),
+//               );
 //             }, icon: Icon(
 //               Icons.more_vert,
 //               color: isDarkMode ? Colors.white : Colors.grey.shade800,
@@ -172,9 +338,9 @@
 //         children: [
 //           // Messages List
 //           Expanded(
-//             child: chatProvider.isLoading 
+//             child: chatProvider.isLoading
 //               ? Center(child: CircularProgressIndicator())
-//               : messages.isEmpty 
+//               : messages.isEmpty
 //               ? Center(
 //                 child: Column(
 //                   mainAxisAlignment: MainAxisAlignment.center,
@@ -205,17 +371,17 @@
 //                   ],
 //                 ), //column
 //               ), //Center
-//               child: ListView.builder(
+//               : ListView.builder(
 //                   controller: _scrollController,
 //                   padding: EdgeInsets.symmetric(
-//                     vertical: 20, 
+//                     vertical: 20,
 //                     horizontal: 16
 //                     ),
 //                   itemCount: messages.length,
 //                   itemBuilder: (context, index) {
 //                     final message = messages[index];
 //                     final isMe = message.senderId == chatProvider.currentUserId;
-//                     final showDate = index == 0 || 
+//                     final showDate = index == 0 ||
 //                     !_isSameDay(
 //                       messages[index - 1].timestamp,
 //                       message.timestamp
@@ -246,7 +412,7 @@
 //                               ), //Container
 //                             ), //Center
 //                           ), //Padding
-//                           _buildMessgeItem(message, isMe, isDarkMode),
+//                         _buildMessgeItem(message, isMe, isDarkMode),
 //                         ChatMessageBubble(
 //                           message: message,
 //                           isMe: isMe,
@@ -269,16 +435,16 @@
 //         //Icebreaker Suggestion
 //         if (_showIcebreakerSuggestion)
 //         Padding(padding: EdgeInsets.symmetric(horizontal:16, vertical:8),
-//         child: IcebreakerSuggetionWidget(
-//           matchId: widget.chatRoom.id.matchId,
+//         child: IcebreakerSuggestionWidget(
+//           matchId: widget.chatRoom.matchId,
 //           onSendIcebreaker: (question) {
 //             _handleSubmitted(question);
 //             setState(() {
 //               _showIcebreakerSuggestion = false;
 //             });
 //           },
-//         ), //IcebreakerSuggetionWidget
-//         ),// padding
+//         ),
+//         ),
 
 //         // reply preview
 //         _buildReplyPreview(),
@@ -319,9 +485,7 @@
 
 //               // attachment button
 //               IconButton(
-//                 onPressed: (){
-//                   //show attachment Options
-//                 },
+//                 onPressed: _showAttachmentOptions,
 //                 icon: Icon(Icons.attach_file),
 //                 color: AppColors.primary
 //               ),//IconButton
@@ -368,19 +532,540 @@
 //     ); //Scaffold
 //   }
 
+//   void _showAttachmentOptions(){
+//     showAttachmentOptions(
+//       context: context,
+//       onImageSelected: (source) => _pickImage(source),
+//       onVideoGallerySelected: _pickVideo,
+//       onVideoCameraSelected: _captureVideo,
+//       onEmojiSelected: _toggleEmojiPicker,
+//     );
+//   }
+
+//   void _blockUser() async {
+//     // close bottom sheet
+//     Navigator.pop(context);
+
+//     // get the current theme
+//     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+//     final bgColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
+//     final textColor = isDarkMode ? Colors.white : Colors.black87;
+
+//     // show confirmation dialog with enhanced UI
+//     final bool confirm = await showDialog(
+//       context: context,
+//       builder: (context) => AlertDialog(
+//         backgroundColor: bgColor,
+//         shape: RoundedRectangleBorder(
+//           borderRadius: BorderRadius.circular(15),
+//         ),
+//         icon: Icon(
+//           Icons.block,
+//           color: Colors.red,
+//           size: 40,
+//         ),
+//         title: Text(
+//             'Block ${widget.chatRoom.matchName}',
+//             style: TextStyle(
+//               color: textColor,
+//               fontWeight: FontWeight.bold,
+//             ),
+//           ),
+//           content: Column(
+//             mainAxisSize: MainAxisSize.min,
+//             crossAxisAlignment: CrossAxisAlignment.start,
+//             children: [
+//               Text(
+//                 'When you block someone:',
+//                 style: TextStyle(
+//                   color: textColor,
+//                   fontWeight: FontWeight.w500,
+//                 ),
+//               ),
+//               const SizedBox(height: 12),
+//               _buildBlockInfoRow(
+//                 isDarkMode, Icons.block, 'They can\'t message you anymore'
+//               ),
+//               const SizedBox(height: 8),
+//               _buildBlockInfoRow(
+//                 isDarkMode, Icons.person_off, 'Your chat will be removed from your inbox'
+//               ),
+//               const SizedBox(height: 8),
+//               _buildBlockInfoRow(
+//                 isDarkMode, Icons.visibility_off, 'They won\'t be notified that you blocked them'
+//               ),
+//             ],
+//           ),
+//         actions: [
+//           TextButton(
+//             onPressed: () => Navigator.pop(context,false),
+//             child: Text(
+//               'Cancel',
+//               style: TextStyle(color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700),
+//             ),
+//           ),
+
+//           ElevatedButton(
+//             onPressed: () => Navigator.pop(context,true),
+//             style: ElevatedButton.styleFrom(
+//               backgroundColor: Colors.red,
+//               foregroundColor: Colors.white,
+//               shape: RoundedRectangleBorder(
+//                 borderRadius: BorderRadius.circular(8),
+//               ),
+//             ),
+//             child: Text('Block'),
+//           ),
+//         ],
+//       ),
+//     ) ??
+//     false;
+
+//     if (confirm) {
+//       // use a separate method to handle the blocking process
+//       _processBlockUser();
+//     }
+//   }
+
+//   void _processBlockUser() async {
+//     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+//     final textColor = isDarkMode ? Colors.white : Colors.black87;
+
+//     // show enhanced loading indicator
+//     BuildContext? dialogContext;
+//     showDialog(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (BuildContext context) {
+//         dialogContext = context;
+//         return Material(
+//           type: MaterialType.transparency,
+//           child: Center(
+//             child: Container(
+//               width: 200,
+//               padding: EdgeInsets.symmetric(vertical: 24, horizontal: 24),
+//               decoration: BoxDecoration(
+//                 color: isDarkMode ? Colors.grey.shade900 : Colors.white,
+//                 borderRadius: BorderRadius.circular(16),
+//                 boxShadow: [
+//                   BoxShadow(
+//                     color: Colors.black.withValues(alpha:0.12),
+//                     blurRadius: 15,
+//                     spreadRadius: 1,
+//                   ),
+//                 ],
+//               ),
+//               child: Column(
+//                 mainAxisSize: MainAxisSize.min,
+//                 children: [
+//                   Container(
+//                     padding: EdgeInsets.all(12),
+//                     decoration: BoxDecoration(
+//                       color: Colors.red.withValues(alpha: 0.4),
+//                       shape: BoxShape.circle,
+//                     ),
+//                     child: SizedBox(
+//                       width: 32,
+//                       height: 32,
+//                       child: CircularProgressIndicator(
+//                         strokeWidth: 3,
+//                         valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
+//                       ),
+//                     ),
+//                   ),
+//                   const SizedBox(width: 20),
+//                   Material(
+//                     color: Colors.transparent,
+//                     child:
+//                     Text(
+//                       'Blocking user...',
+//                       style: TextStyle(
+//                         color: textColor,
+//                         fontSize: 16,
+//                         fontWeight: FontWeight.w500,
+//                         decoration: TextDecoration.none,
+//                       ),
+//                     ),
+//                   ),
+//                   const SizedBox(height: 8),
+//                   Material(
+//                     color: Colors.transparent,
+//                     child:
+//                     Text(
+//                       'This may take a moment',
+//                       style: TextStyle(
+//                         color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+//                         fontSize: 13,
+//                         decoration: TextDecoration.none,
+//                       ),
+//                       textAlign: TextAlign.center,
+//                     ),
+//                   ),
+//                 ],
+//               ),
+//             ),
+//           ),
+//         );
+//       },
+//     );
+//     try{
+//       //call provider method to block user
+//       await Provider.of<ChatProvider>(
+//         context,
+//         listen: false
+//       ).blockUser(widget.chatRoom.matchId);
+
+//       //close loading dialog if its's still showing
+//       if(dialogContext != null && mounted){
+//         Navigator.pop(dialogContext!);
+//       }
+
+//       //show success message with enhanced UI
+//       if(mounted){
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(
+//             content: Row(
+//               children: [
+//                 Icon(Icons.check_circle, color: Colors.white),
+//               const SizedBox(width: 8),
+//               Expanded(
+//                 child: Text(
+//                   '${widget.chatRoom.matchName} has been blocked',
+//                   style: TextStyle(
+//                     fontWeight: FontWeight.w500,
+//                   ),
+//                 ),
+//               ),
+//             ],
+//           ),
+//           backgroundColor: Colors.green.shade600,
+//           behavior: SnackBarBehavior.floating,
+//           shape: RoundedRectangleBorder(
+//             borderRadius: BorderRadius.circular(10),
+//           ),
+//           margin: EdgeInsets.all(10),
+//           duration: Duration(seconds: 3),
+//           ),
+//         );
+
+//         //navigate back to chat list after successful block
+//        Future.delayed(Duration(milliseconds: 500), () {
+//         if(mounted){
+//           Navigator.pushNamedAndRemoveUntil(
+//             context,
+//             RouteNames.messages,
+//             (route) => false,
+//           );
+//         }
+//        });
+//       }
+//     } catch(e){
+//       //close loading dialog if its's still showing
+//       if(dialogContext != null && mounted){
+//         Navigator.pop(dialogContext!);
+//       }
+
+//       //show error message with enhanced UI
+//       if(mounted){
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(
+//             content: Row(
+//               children: [
+//                 Icon(Icons.error, color: Colors.white),
+//               const SizedBox(width: 10),
+//               Expanded(
+//                 child: Text(
+//                   'Failed to block user: $e',
+//                   style: TextStyle(
+//                     fontWeight: FontWeight.w500,
+//                   ),
+//                 ),
+//               ),
+//             ],
+//           ),
+//           backgroundColor: Colors.red.shade600,
+//           behavior: SnackBarBehavior.floating,
+//           shape: RoundedRectangleBorder(
+//             borderRadius: BorderRadius.circular(10),
+//           ),
+//           margin: EdgeInsets.all(10),
+//           duration: Duration(seconds: 4),
+//           ),
+//       );
+//     }
+
+//   }
+
+//   Widget _buildBlockInfoRow(bool isDarkMode, IconData icon, String text) {
+//     return Row(
+//       children: [
+//         Icon(
+//           icon,
+//           size: 16,
+//           color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+//         ),
+//         const SizedBox(width: 8),
+//         Expanded(
+//           child: Text(
+//             text,
+//             style: TextStyle(
+//               color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade800,
+//               fontSize: 13,
+//             ),
+//           ),
+//         ),
+//       ],
+//     );
+//   }
+
+//   void _viewMatchProfile() async {
+//     // navigate to match profile
+//     Navigator.of(context).pop();
+
+//     final profileProvider = Provider.of<MatchingProvider>(
+//       context,
+//       listen: false
+//     );
+
+//     // show loading dialog
+//     showDialog(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (context) => Center(child: CircularProgressIndicator()),
+//     );
+
+//     final profile = await profileProvider.fetchProfileById(
+//       widget.chatRoom.matchId,
+//     );
+
+//     // close loading dialog
+//     Navigator.of(context).pop();
+
+//     if(profile != null){
+//       Navigator.pushNamed(context, RouteNames.matchDetails, arguments: profile);
+//     } else{
+//       // show error message
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         SnackBar(content: Text('Failed to load profile: ${profileProvider.error}'),
+//         backgroundColor: Colors.red,
+//         ),
+//       );
+//     }
+//   }
+
+//   void _reportUser(String reason) async {
+//     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+//     final textColor = isDarkMode ? Colors.white : Colors.black87;
+
+//     // show loading indicator
+//     BuildContext? dialogContext;
+//     showDialog(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (BuildContext context) {
+//         dialogContext = context;
+//         return Material(
+//           type: MaterialType.transparency,
+//           child: Center(
+//             child: Container(
+//               width: 200,
+//               padding: EdgeInsets.symmetric(vertical: 24, horizontal: 34),
+//               decoration: BoxDecoration(
+//                 color: isDarkMode ? Colors.grey.shade900 : Colors.white,
+//                 borderRadius: BorderRadius.circular(16),
+//                 boxShadow: [
+//                   BoxShadow(
+//                     color: Colors.black.withValues(alpha: 0.12),
+//                     blurRadius: 15,
+//                     spreadRadius: 1,
+//                   ),
+//                 ],
+//               ),
+//               child: Column(
+//                 mainAxisSize: MainAxisSize.min,
+//                 children: [
+//                   Container(
+//                     padding: EdgeInsets.all(12),
+//                     decoration: BoxDecoration(
+//                       color: Colors.orange.withValues(alpha: 0.1),
+//                       shape: BoxShape.circle,
+//                     ),
+//                     child: SizedBox(
+//                       width: 32,
+//                       height: 32,
+//                       child: CircularProgressIndicator(
+//                         valueColor: AlwaysStoppedAnimation<Color>(Colors.orange),
+//                         strokeWidth: 3,
+//                       ),
+//                     ),
+//                   ),
+//                   const SizedBox(height: 20),
+//                   Material(
+//                     color: Colors.transparent,
+//                     child: Text(
+//                       'Submitting report....',
+//                       style: TextStyle(
+//                         color: textColor,
+//                         fontWeight: FontWeight.w600,
+//                         fontSize: 16,
+//                         decoration: TextDecoration.none,
+//                       ),
+//                     ),
+//                   ),
+//                   const SizedBox(height: 8),
+//                   Material(
+//                     color: Colors.transparent,
+//                     child: Text(
+//                       'This may take a moment',
+//                       style: TextStyle(
+//                         color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+//                         fontSize: 13,
+//                         decoration: TextDecoration.none,
+//                       ),
+//                       textAlign: TextAlign.center,
+//                     ),
+//                   ),
+//                 ],
+//               ),
+//             ),
+//           ),
+//         );
+//       },
+//     );
+
+//     try{
+//       // call provider method to report user
+//       await Provider.of<ChatProvider>(
+//         context,
+//         listen: false
+//         ).reportUser(widget.chatRoom.matchId, reason);
+
+//       // close loading indicator
+//       if(dialogContext != null && mounted){
+//         Navigator.pop(dialogContext!);
+//       }
+
+//       //show success message with enhaced ui
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         SnackBar(
+//           content: Row(
+//             children: [
+//               Icon(
+//                 Icons.check_circle,
+//                 color: Colors.white,
+//               ),
+//               const SizedBox(width: 10),
+//               Expanded(
+//                 child: Column(
+//                   mainAxisSize: MainAxisSize.min,
+//                   crossAxisAlignment: CrossAxisAlignment.start,
+//                   children: [
+//                     Text(
+//                       'Thankyou for your report',
+//                       style: TextStyle(
+//                         fontWeight: FontWeight.w500,
+//                       ),
+//                     ),
+//                 SizedBox(height: 2),
+//                 Text(
+//                   'Our team will review it shortly',
+//                   style: TextStyle(
+//                     fontSize: 12,
+//                   ),
+//                 ),
+//               ],
+//             ),),
+//           ],
+//         ),
+//         backgroundColor: Colors.green.shade600,
+//         behavior: SnackBarBehavior.flloating,
+//         shape: RoundedRectangleBorder(
+//           borderRadius: BorderRadius.circular(10),
+//         ),
+//         margin: EdgeInserts.all(10),
+//         duration: Duration(seconds: 3),
+//         ),
+//       );
+//     }
+//     catch(e){
+//       // close loading indicator if it's still showing
+//       if (dialogContext != null && mounted){
+//         Navigator.pop(dialogContext!);
+//       }
+
+//       // show error message with enhanced ui
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         SnackBar(
+//           content: Row(
+//             children: [
+//               Icon(
+//                 Icons.error,
+//                 color: Colors.white,
+//               ),
+//               const SizedBox(width: 10),
+//               Expanded(
+//                 child:Text(
+//                       'Failed to submit report: $e',
+//                       style: TextStyle(
+//                         fontWeight: FontWeight.w500,
+//                       ),
+//                     ),
+//                 ),
+//             ],
+//           ),
+//         backgroundColor: Colors.red.shade600,
+//         behavior: SnackBarBehavior.flloating,
+//         shape: RoundedRectangleBorder(
+//           borderRadius: BorderRadius.circular(10),
+//         ),
+//         margin: EdgeInserts.all(10),
+//         duration: Duration(seconds: 4),
+//         ),
+//       );
+//     }
+//   }
+
+//   Widget _buildReasonOption(BuildContext context, bool isDarkMode, String reason, IconData icon)
+//   {
+//     return InkWell(
+//       onTap: () => Navigator.pop(context, reason),
+//       borderRadius: BorderRadius.circular(8),
+//       child: Padding(
+//         padding: EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+//         child: Row(
+//           children: [
+//             Icon(
+//               icon,
+//               color: isDarkMode ? Colors.orange.shade300 : Colors.orange.shade600,
+//               size: 18,
+//               ),
+//             const SizedBox(width: 12),
+//             Text(
+//                 reason,
+//                 style: TextStyle(
+//                   color: isDarkMode ? Colors.white : Colors.black87,
+//                   fontWeight: FontWeight.w400,
+//                   ),
+//               ),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+
 //   void _sendMessage(){
 //     final text = _messageController.text.trim();
 //     if(text.isEmpty) return;
 
 //     final content = _messageController.text.trim();
 //     _messageController.clear();
-   
+
 //     setState(() {
 //       _isComposing = false;
 //     });
 
 //     if(_isReplying && _replyToMessage != null){
-//      //send as reply 
+//      //send as reply
 //      Provider.of<ChatProvider>(context, listen: false).sendReplyMessage(
 //       widget.chatRoom.id,
 //       _replyToMessage!,
@@ -395,14 +1080,11 @@
 //     }
 //     else{
 //       //send as normal message
-//       Provider.of<ChatProvider>(context, listen: false).sendMessage(
-//         content,
-//         listen: false,
-//       ).sendMessage(widget.chatRoom.id, content);
+//       Provider.of<ChatProvider>(context, listen: false).sendMessage(widget.chatRoom.id, content);
 //     }
 
-//     //scroll to bottom after sending 
-//     WidgetBinding.insance.addPostFrameCallback((_) {
+//     //scroll to bottom after sending
+//     WidgetsBinding.instance.addPostFrameCallback((_) {
 //       _scrollToBottom();
 //     });
 //   }
@@ -411,13 +1093,19 @@
 //     final text = _messageController.text;
 //     final textSelection = _messageController.selection;
 //     final newText = text.replaceRange(textSelection.start, textSelection.end, emoji.emoji);
-    
+
 //     final newSelection = TextSelection.collapsed(offset: textSelection.start + emoji.emoji.length);
 
 //     setState(() {
 //       _messageController.text = newText;
 //       _messageController.selection = newSelection;
 //       _isComposing = _messageController.text.isNotEmpty;
+//     });
+//   }
+
+//    void _closeEmojiPicker(){
+//     setState(() {
+//       _showEmojiPicker = false;
 //     });
 //   }
 
@@ -445,25 +1133,20 @@
 //             iconColorSelected: AppColors.primary,
 //             tabIndicatorAnimDuration: kTabScrollDuration,
 //             categoryIcons: CategoryIcons(),
-            
-//           ), //CategoryViewConfig
+
+//           ),
 //           bottomActionBarConfig: BottomActionBarConfig(
 //             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 //             buttonColor: AppColors.primary,
-//           ), //BottomActionBarConfig
-//           skinToneViewConfig: SkinToneViewConfig(
+//           ),
+//           skinToneConfig: SkinToneConfig(
 //             dialogBackgroundColor: Colors.white,
 //             indicatorColor: Colors.grey,
-//           ), //SkinToneViewConfig
-          
+//           ),
+
 //         )
 //       ),
 //     );
-//   }
-//   void _closeEmojiPicker(){
-//     setState(() {
-//       _showEmojiPicker = false;
-//     });
 //   }
 
 //   Widget _buildReplyPreview() {
@@ -473,7 +1156,7 @@
 
 //     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 //     final isMyMessage = _replyToMessage!.senderId == Provider.of<ChatProvider>(context, listen: false).currentUserId;
-    
+
 //     return Container(
 //       padding: EdgeInsets.symmetric(vertical: 8, horizontal: 16),
 //       decoration: BoxDecoration(
@@ -482,9 +1165,9 @@
 //           left: BorderSide(
 //             color: AppColors.primary,
 //             width: 4,
-//           ), //BorderSide
-//         ), //Border
-//       ), //BoxDecoration
+//           ),
+//         ),
+//       ),
 //       child: Row(
 //         children: [
 //           Expanded(child: Column(
@@ -497,8 +1180,8 @@
 //                   fontWeight: FontWeight.bold,
 //                   color: isMyMessage ? AppColors.primary : Colors.grey.shade700,
 //                   fontSize: 12,
-//                 ), //TextStyle
-//               ), //Text
+//                 ),
+//               ),
 //               const SizedBox(height: 4),
 //               if(_replyToMessage!.type == MessageType.text)
 //               Text(
@@ -508,8 +1191,8 @@
 //                 style: TextStyle(
 //                   color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
 //                   fontSize: 14,
-//                 ), //TextStyle
-//               ), //Text
+//                 ),
+//               ),
 //               else if(_replyToMessage!.type == MessageType.image)
 //               Row(
 //                 children: [
@@ -558,12 +1241,12 @@
 //       ), //Row
 //     );
 //   }
-  
+
 //   void _handleSubmitted(String text) {
 //     if(text.trim().isEmpty){
 //       return;
 //     }
-    
+
 //     _messageController.add();
 //     setState(() {
 //       _isComposing = false;
@@ -577,57 +1260,7 @@
 //     });
 //   }
 
-//   Widget _buildMessgeItem( ChatMessage message, bool isMe, bool isDarkMode) {
-//     return Padding(
-//       padding: EdgeInsets.symmetric(vertical: 4, horizontal:16),
-//       child: Row(
-//         mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-//         crossAxisAlignment: CrossAxisAlignment.end,
-//         children: [
-//           if (!isMe) _buildAvatar(isDarkMode),
-//           const SizedBox(width: 8),
-//           Flexible(
-//             child: GestureDetector(
-//               onLongPress: () {
-//                 // show reply UI
-//               },
-//               child: Column(
-//                 crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-//                 children: [
-//                   //show reply content if this is a reply message
-//                   if (message.replyTold != null)
-//                   _buildReplyContent(message, isMe, isDarkMode),
-
-//                   //show the actual message content based on type
-//                   if(message.messageType == MessageType.text)
-//                     _buildTextMessage(message, isMe, isDarkMode)
-//                   else if (message.messageType == MessageType.image)
-//                     _buildImageMessage(message, isMe, isDarkMode)
-
-//                   else if(message.messageType == MessageType.video)
-//                     _buildVideoMessage(message, isMe, isDarkMode),
-
-
-//                   //show timestamp
-//                   Padding(
-//                     padding: EdgeInsets.only(top: 4),
-//                     child: isMe ? _buildMessageStatus(message, isDarkMode) : Text(
-//                       DateFormat('h:mm a').format(message.timestamp),
-//                       style: TextStyle(
-//                         color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600,
-//                         fontSize: 10,
-//                         ),//TextStyle
-//                     ), //Text
-//                   ), //Padding
-//                 ],
-//               ), //Column
-//             ), //GestureDetector
-//           ), //Flexible
-//         ],
-//       )
-//      );
-//   }
-
+// // }
 //   Widget _buildMessageStatus(ChatMessage message, bool isDarkMode){
 //     final statusColor = isDarkMode ? Colors.blue.shade400 : Colors.grey.shade600;
 
@@ -637,7 +1270,7 @@
 //         Icon(
 //           message.isRead ? Icons.done_all : Icons.done,
 //           size: 16,
-//           color: statusColor, 
+//           color: statusColor,
 //         ), //Icon
 //         const SizedBox(width: 4),
 //         Text(
@@ -655,9 +1288,9 @@
 //     // initialize video controller if not already initialized
 //     if (!_videoControllers.containsKey(message.id)) {
 //       final controller = VideoPlayerController.file(File(message.mediaUrl!));
-//         controller.initialize().then((_) {
-//           setState((){});
-//         });
+//       controller.initialize().then((_) {
+//         setState((){});
+//       });
 //       _videoControllers[message.id] = controller;
 //     }
 
@@ -682,7 +1315,7 @@
 //                   borderRadius: BorderRadius.vertical(
 //                     top: Radius.circular(12)
 //                   ), //BorderRadius.vertical
-//                   child: 
+//                   child:
 //                   Container(
 //                     width: MediaQuery.of(context).size.width * 0.6,
 //                     height: 300,
@@ -751,7 +1384,7 @@
 //               borderRadius: BorderRadius.vertical(
 //                 top: Radius.circular(12)
 //                 ), //BorderRadius.vertical
-//               child: 
+//               child:
 //               Image.file(
 //                 File(message.mediaUrl!),
 //                 width: MediaQuery.of(context).size.width * 0.6,
@@ -772,13 +1405,13 @@
 //               ), //Text
 //             ), //Container
 //           ],
-//         ), 
+//         ),
 //       ),
-      
+
 //     ); //Container
 //   }
 
-//   Widget _buildTextMessage(ChatMessage message, bool isMe, bool isDarkMode){ 
+//   Widget _buildTextMessage(ChatMessage message, bool isMe, bool isDarkMode){
 //     return Container(
 //       padding: EdgeInsets.symmetric(vertical: 10, horizontal:16),
 //       decoration: BoxDecoration(
@@ -786,7 +1419,7 @@
 //         borderRadius: BorderRadius.circular(18).copyWith(
 //           bottomLeft: isMe ? null : Radius.circular(0),
 //           bottomRight: isMe ? Radius.circular(0) : null,
-//         ), 
+//         ),
 //       ), //BoxDecoration
 //       child: Text(
 //         message.content,
@@ -797,11 +1430,11 @@
 //       ), //Text
 //     ); //Container
 //   }
-  
+
 //   Widget _buildReplyContent(ChatMessage message, bool isMe, bool isDarkMode){
 //     if (message.replyTold == null) return SizedBox.shrink();
 
-//     final isReplyToMe = 
+//     final isReplyToMe =
 //       message.replyToSenderId ==
 //       Provider.of<ChatProvider>(context, listen: false).currentUserId;
 
@@ -854,6 +1487,56 @@
 //     ); //ClipRRect
 //   }
 
+//   Widget _buildMessgeItem( ChatMessage message, bool isMe, bool isDarkMode) {
+//     return Padding(
+//       padding: EdgeInsets.symmetric(vertical: 4, horizontal:16),
+//       child: Row(
+//         mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+//         crossAxisAlignment: CrossAxisAlignment.end,
+//         children: [
+//           if (!isMe) _buildAvatar(isDarkMode),
+//           const SizedBox(width: 8),
+//           Flexible(
+//             child: GestureDetector(
+//               onLongPress: () {
+//                 // show reply UI
+//               },
+//               child: Column(
+//                 crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+//                 children: [
+//                   //show reply content if this is a reply message
+//                   if (message.replyTold != null)
+//                   _buildReplyContent(message, isMe, isDarkMode),
+
+//                   //show the actual message content based on type
+//                   if(message.messageType == MessageType.text)
+//                     _buildTextMessage(message, isMe, isDarkMode)
+//                   else if (message.messageType == MessageType.image)
+//                     _buildImageMessage(message, isMe, isDarkMode)
+
+//                   else if(message.messageType == MessageType.video)
+//                     _buildVideoMessage(message, isMe, isDarkMode),
+
+//                   //show timestamp
+//                   Padding(
+//                     padding: EdgeInsets.only(top: 4),
+//                     child: isMe ? _buildMessageStatus(message, isDarkMode) : Text(
+//                       DateFormat('h:mm a').format(message.timestamp),
+//                       style: TextStyle(
+//                         color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600,
+//                         fontSize: 10,
+//                         ),//TextStyle
+//                     ), //Text
+//                   ), //Padding
+//                 ],
+//               ), //Column
+//             ), //GestureDetector
+//           ), //Flexible
+//         ],
+//       )
+//      );
+//   }
+
 //   String _formatMessageDate(DateTime date) {
 //     final now = DateTime.now();
 //     final today = DateTime(now.year, now.month, now.day);
@@ -875,19 +1558,86 @@
 //         date1.month == date2.month &&
 //         date1.day == date2.day;
 //   }
+
+//   // Helper methods for media handling
+//   Future<void> _pickImage(ImageSource source) async {
+//     try {
+//       final XFile? image = await _picker.pickImage(source: source);
+//       if (image != null) {
+//         // Send image message
+//         await Provider.of<ChatProvider>(context, listen: false)
+//             .sendMediaMessage(widget.chatRoom.id, image.path, MessageType.image);
+//       }
+//     } catch (e) {
+//       if (mounted) {
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(content: Text('Failed to pick image: $e')),
+//         );
+//       }
+//     }
+//   }
+
+//   Future<void> _pickVideo() async {
+//     try {
+//       final XFile? video = await _picker.pickVideo(source: ImageSource.gallery);
+//       if (video != null) {
+//         // Send video message
+//         await Provider.of<ChatProvider>(context, listen: false)
+//             .sendMediaMessage(widget.chatRoom.id, video.path, MessageType.video);
+//       }
+//     } catch (e) {
+//       if (mounted) {
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(content: Text('Failed to pick video: $e')),
+//         );
+//       }
+//     }
+//   }
+
+//   Future<void> _captureVideo() async {
+//     try {
+//       final XFile? video = await _picker.pickVideo(source: ImageSource.camera);
+//       if (video != null) {
+//         // Send video message
+//         await Provider.of<ChatProvider>(context, listen: false)
+//             .sendMediaMessage(widget.chatRoom.id, video.path, MessageType.video);
+//       }
+//     } catch (e) {
+//       if (mounted) {
+//         ScaffoldMessenger.of(context).showSnackBar(
+//           SnackBar(content: Text('Failed to capture video: $e')),
+//         );
+//       }
+//     }
+//   }
+
+//   void _toggleEmojiPicker() {
+//     setState(() {
+//       _showEmojiPicker = !_showEmojiPicker;
+//       if (_showEmojiPicker) {
+//         _messageFocusNode.unfocus();
+//       }
+//     });
+//   }
+//   }
 // }
 
+import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:flutter/material.dart';
 
 class ChatScreen extends StatelessWidget {
-  const ChatScreen({super.key});
+  final ChatRoom chatRoom;
+
+  const ChatScreen({super.key, required this.chatRoom});
+  // const ChatScreen({super.key});
+
+  void debugPrint(ChatRoom) {
+    print(chatRoom);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat'),
-      ),
-    );
+    debugPrint(chatRoom);
+    return Scaffold(body: Center(child: Text("Chat Screen")));
   }
 }

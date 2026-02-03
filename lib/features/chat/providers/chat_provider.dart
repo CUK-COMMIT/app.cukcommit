@@ -230,7 +230,7 @@ class ChatProvider with ChangeNotifier {
         replyToId: replyToMessage.id,
         replyToContent: replyToMessage.content,
         replyToSenderId: replyToMessage.senderId,
-      ); // ChatMessage
+      ); 
 
       // Add message to local state
       if (_messages.containsKey(chatRoomId)) {
@@ -272,7 +272,7 @@ class ChatProvider with ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // Handle errors
-      print('Error blocking user: $e'); 
+      debugPrint('Error blocking user: $e'); 
       rethrow;
     }
   }
@@ -287,7 +287,7 @@ class ChatProvider with ChangeNotifier {
       // No need to update local state for reporting
     } catch (e) {
       // Handle errors
-      print('Error reporting user: $e'); 
+      debugPrint('Error reporting user: $e'); 
       rethrow;
     }
   }

@@ -100,8 +100,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'Add, remove or reorder your photos',
                       isDarkMode: isDarkMode,
                       onTap: () {
-                        // navigate to photo upload screen
-                        Navigator.pushNamed(context, RouteNames.photoUpload);
+                        // navigate to photo upload screen with fromSettings flag
+                        Navigator.pushNamed(
+                          context,
+                          RouteNames.photoUpload,
+                          arguments: {'fromSettings': true},
+                        );
                       },
                     ),
                     _buildDivider(isDarkMode),
@@ -112,8 +116,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: 'Upadte your interests and hobbies ',
                       isDarkMode: isDarkMode,
                       onTap: () {
-                        // navigate to interests screen
-                        Navigator.pushNamed(context, RouteNames.interests);
+                        // navigate to interests screen with fromSettings flag
+                        Navigator.pushNamed(
+                          context,
+                          RouteNames.interests,
+                          arguments: {'fromSettings': true},
+                        );
                       },
                     ),
                     _buildDivider(isDarkMode),

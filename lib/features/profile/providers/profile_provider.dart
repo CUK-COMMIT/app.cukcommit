@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/pofile_details.dart';
 import '../models/profile_photo.dart';
 import '../repositories/profile_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 
 class ProfileProvider extends ChangeNotifier {
   final ProfileRepository _repository;
@@ -45,8 +47,20 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final oldProfile = _profile;
+
       await _repository.updateProfile(details);
       _profile = details;
+
+      // Only regenerate if matching fields changed
+      if (oldProfile != null &&
+          (oldProfile.bio != details.bio ||
+          oldProfile.program != details.program ||
+          oldProfile.year != details.year ||
+          oldProfile.relationshipGoal != details.relationshipGoal)) {
+        await _regenerateEmbedding();
+      }
+
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -54,6 +68,26 @@ class ProfileProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+
+  Future<void> _regenerateEmbedding() async {
+  final user = Supabase.instance.client.auth.currentUser;
+  if (user == null) return;
+
+  try {
+    final res = await Supabase.instance.client.functions.invoke(
+      'generateEmbedding',
+      body: {'user_id': user.id},
+    );
+
+    if (res.status != 200) {
+      debugPrint("Embedding update failed: ${res.data}");
+    }
+  } catch (e) {
+    debugPrint("Embedding exception: $e");
+  }
+}
+
 
   Future<void> updateProfilePhoto(List<ProfilePhoto> updatedPhotos) async {
     _isLoading = true;

@@ -7,7 +7,9 @@ import 'package:cuk_commit/features/onboarding/providers/onboarding_provider.dar
 import 'package:provider/provider.dart';
 
 class InterestsScreen extends StatelessWidget {
-  const InterestsScreen({super.key});
+  final bool fromSettings;
+
+  const InterestsScreen({super.key, this.fromSettings = false});
 
   static const List<String> interestsList = [
     "Music",
@@ -87,11 +89,11 @@ class InterestsScreen extends StatelessWidget {
                     itemCount: interestsList.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 2.7,
-                    ),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 2.7,
+                        ),
                     itemBuilder: (context, index) {
                       final interest = interestsList[index];
                       final selected = provider.interests.contains(interest);
@@ -104,15 +106,15 @@ class InterestsScreen extends StatelessWidget {
                             color: selected
                                 ? AppColors.primary.withOpacity(0.85)
                                 : (isDarkMode
-                                    ? Colors.grey.shade900.withOpacity(0.35)
-                                    : Colors.grey.shade100),
+                                      ? Colors.grey.shade900.withOpacity(0.35)
+                                      : Colors.grey.shade100),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: selected
                                   ? AppColors.primary
                                   : (isDarkMode
-                                      ? Colors.grey.shade700
-                                      : Colors.grey.shade300),
+                                        ? Colors.grey.shade700
+                                        : Colors.grey.shade300),
                               width: 1.2,
                             ),
                           ),
@@ -123,8 +125,8 @@ class InterestsScreen extends StatelessWidget {
                                 color: selected
                                     ? Colors.white
                                     : (isDarkMode
-                                        ? Colors.grey.shade200
-                                        : Colors.grey.shade800),
+                                          ? Colors.grey.shade200
+                                          : Colors.grey.shade800),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -146,16 +148,22 @@ class InterestsScreen extends StatelessWidget {
                               await provider.completeInterestsStep();
 
                               if (!context.mounted) return;
-                              Navigator.pushNamedAndRemoveUntil(
-                                context,
-                                RouteNames.studentVerification,
-                                (route) => false,
-                              );
+
+                              // Navigate back to settings if opened from settings
+                              if (fromSettings) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.pushNamedAndRemoveUntil(
+                                  context,
+                                  RouteNames.studentVerification,
+                                  (route) => false,
+                                );
+                              }
                             } catch (e) {
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("$e")),
-                              );
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text("$e")));
                             }
                           }
                         : null,
@@ -176,8 +184,10 @@ class InterestsScreen extends StatelessWidget {
                     ),
                     child: const Text(
                       "Next",
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

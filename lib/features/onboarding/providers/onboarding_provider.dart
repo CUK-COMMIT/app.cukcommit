@@ -329,6 +329,7 @@ class OnboardingProvider extends ChangeNotifier {
 
     // Step 3 = Student Verification
     await _repository.markInterestsCompleted();
+    await generateUserEmbedding();
   }
 
   // ============================
@@ -352,7 +353,33 @@ class OnboardingProvider extends ChangeNotifier {
 
     // finally mark complete
     await _repository.markProfileCompleted();
+    // await generateUserEmbedding();
   }
+
+  
+
+  Future<void> generateUserEmbedding() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) { 
+      throw Exception("User not logged in");
+    }
+
+    try {
+      // print(Supabase.instance.client.auth.currentSession?.accessToken);
+      final res = await Supabase.instance.client.functions.invoke(
+        'generateEmbedding', // your edge function name
+        body: {'user_id': user.id},
+      );
+
+      if (res.status != 200) {
+        throw Exception("Embedding generation failed: ${res.data}");
+      }
+    } catch (e) {
+      debugPrint("Embedding generation error: $e");
+      rethrow;
+    }
+  }
+
 
   // ============================
   // Reset

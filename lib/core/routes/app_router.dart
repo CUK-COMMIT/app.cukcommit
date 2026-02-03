@@ -1,4 +1,6 @@
+import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/chat/screens/chat_list_screen.dart';
+import 'package:cuk_commit/features/chat/screens/chat_screen.dart';
 import 'package:cuk_commit/features/chat/screens/match_preview_screen.dart';
 import 'package:cuk_commit/features/icebreaker/models/icebreaker.dart';
 import 'package:cuk_commit/features/icebreaker/screens/icebreaker_detail_screen.dart';
@@ -116,10 +118,18 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const ProfileSetupScreen());
 
       case RouteNames.photoUpload:
-        return MaterialPageRoute(builder: (_) => const PhotoUploadScreen());
+        final args = settings.arguments as Map<String, dynamic>?;
+        final fromSettings = args?['fromSettings'] as bool? ?? false;
+        return MaterialPageRoute(
+          builder: (_) => PhotoUploadScreen(fromSettings: fromSettings),
+        );
 
       case RouteNames.interests:
-        return MaterialPageRoute(builder: (_) => const InterestsScreen());
+        final args = settings.arguments as Map<String, dynamic>?;
+        final fromSettings = args?['fromSettings'] as bool? ?? false;
+        return MaterialPageRoute(
+          builder: (_) => InterestsScreen(fromSettings: fromSettings),
+        );
 
       case RouteNames.studentVerification:
         return MaterialPageRoute(
@@ -132,14 +142,22 @@ class AppRouter {
 
       case RouteNames.matchDetails:
         final MatchResult match = settings.arguments as MatchResult;
-        return MaterialPageRoute(builder: (_) =>  MatchDetailsScreen(match: match));
+        return MaterialPageRoute(
+          builder: (_) => MatchDetailsScreen(match: match),
+        );
 
       case RouteNames.messages:
         return MaterialPageRoute(builder: (_) => const ChatListScreen());
 
+      case RouteNames.chat:
+        final ChatRoom chatRoom = settings.arguments as ChatRoom;
+        return MaterialPageRoute(builder: (_) => ChatScreen(chatRoom: chatRoom));
+
       case RouteNames.matchPreview:
         final MatchResult match = settings.arguments as MatchResult;
-        return MaterialPageRoute(builder: (_) =>  MatchPreviewScreen(match: match));
+        return MaterialPageRoute(
+          builder: (_) => MatchPreviewScreen(match: match),
+        );
 
       case RouteNames.profile:
         return MaterialPageRoute(builder: (_) => const ProfileScreen());
@@ -154,17 +172,21 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const PremiumScreen());
 
       case RouteNames.exclusiveContent:
-        return MaterialPageRoute(builder: (_) => const ExclusiveContentScreen());
-      
+        return MaterialPageRoute(
+          builder: (_) => const ExclusiveContentScreen(),
+        );
+
       case RouteNames.notifications:
         return MaterialPageRoute(builder: (_) => const NotificationsScreen());
-      
+
       case RouteNames.icebreakers:
         return MaterialPageRoute(builder: (_) => const IcebreakerListScreen());
-      
+
       case RouteNames.icebreakerDetail:
         final Icebreaker icebreaker = settings.arguments as Icebreaker;
-        return MaterialPageRoute(builder: (_) =>  IcebreakerDetailScreen(icebreaker: icebreaker));
+        return MaterialPageRoute(
+          builder: (_) => IcebreakerDetailScreen(icebreaker: icebreaker),
+        );
 
       default:
         //  IMPORTANT: never show "No route defined" for deep links
