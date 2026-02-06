@@ -12,7 +12,7 @@ class NotificationProvider extends ChangeNotifier {
   String? _error;
 
   NotificationProvider({required NotificationRepository repository})
-      : _repository = repository {
+    : _repository = repository {
     fetchNotifications();
   }
 
@@ -67,6 +67,14 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   void clearError() {
+    _error = null;
+    notifyListeners();
+  }
+
+  /// Clear all notification data (called on logout)
+  void clear() {
+    _notifications = [];
+    _isLoading = false;
     _error = null;
     notifyListeners();
   }

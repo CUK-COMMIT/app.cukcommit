@@ -67,6 +67,18 @@ class ProfileProvider extends ChangeNotifier {
         await _repository.savePhotosToCache(user.id, freshPhotos);
       } catch (networkError) {
         debugPrint('Network error loading profile: $networkError');
+
+        // Check if this is a "Profile not found" error (new user)
+        if (networkError.toString().contains('Profile not found')) {
+          // If we have no cached profile either, this is a new user
+          if (_profile == null) {
+            _error =
+                'Profile not set up yet. Student Id under verification.';
+            debugPrint("⚠ PROFILE MISSING FOR USER: ${user.id}");
+            return;
+          }
+        }
+
         // If we have no profile (cache failed or empty) and network failed, set error
         if (_profile == null) {
           final errStr = networkError.toString();
@@ -78,7 +90,6 @@ class ProfileProvider extends ChangeNotifier {
           rethrow;
         }
         // If we have profile (from cache), keep showing it.
-        // Maybe update userPhotos if possible? (Photos aren't cached yet, but user asked for "profile info")
       }
 
       print(_photos?.firstOrNull?.url);
@@ -240,5 +251,14 @@ class ProfileProvider extends ChangeNotifier {
 
   Future<void> updateLastSeen() async {
     await _repository.updateLastSeen();
+  }
+
+  /// Clear all profile data (called on logout)
+  void clear() {
+    _profile = null;
+    _photos = [];
+    _isLoading = false;
+    _error = null;
+    notifyListeners();
   }
 }

@@ -13,7 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
+// import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 
 class StudentVerificationScreen extends StatefulWidget {
   const StudentVerificationScreen({super.key});
@@ -105,16 +105,16 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       final inputImage = InputImage.fromFile(file);
 
       // 1) barcode scan first (Code128)
-      final barcodeRoll = await _scanBarcodeRoll(inputImage);
-      if (barcodeRoll != null) {
-        _rollNoController.text = barcodeRoll;
-      } else {
+      // final barcodeRoll = await _scanBarcodeRoll(inputImage);
+      // if (barcodeRoll != null) {
+      //   _rollNoController.text = barcodeRoll;
+      // } else {
         // 2) fallback OCR
         final ocrRoll = await _scanOcrRoll(inputImage);
         if (ocrRoll != null) {
           _rollNoController.text = ocrRoll;
         }
-      }
+      // }
 
       // validate strict
       final roll = _rollNoController.text.trim().toUpperCase();
@@ -141,27 +141,27 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     }
   }
 
-  Future<String?> _scanBarcodeRoll(InputImage inputImage) async {
-    try {
-      final scanner = BarcodeScanner(formats: [BarcodeFormat.code128]);
-      final barcodes = await scanner.processImage(inputImage);
-      await scanner.close();
+  // Future<String?> _scanBarcodeRoll(InputImage inputImage) async {
+  //   try {
+  //     final scanner = BarcodeScanner(formats: [BarcodeFormat.code128]);
+  //     final barcodes = await scanner.processImage(inputImage);
+  //     await scanner.close();
 
-      for (final b in barcodes) {
-        final raw = (b.rawValue ?? "").trim().toUpperCase();
-        if (raw.isEmpty) continue;
+  //     for (final b in barcodes) {
+  //       final raw = (b.rawValue ?? "").trim().toUpperCase();
+  //       if (raw.isEmpty) continue;
 
-        final cleaned = raw.replaceAll(RegExp(r'\s+'), '');
+  //       final cleaned = raw.replaceAll(RegExp(r'\s+'), '');
 
-        if (_strictIdReg.hasMatch(cleaned)) {
-          return cleaned;
-        }
-      }
-    } catch (_) {
-      // ignore barcode errors
-    }
-    return null;
-  }
+  //       if (_strictIdReg.hasMatch(cleaned)) {
+  //         return cleaned;
+  //       }
+  //     }
+  //   } catch (_) {
+  //     // ignore barcode errors
+  //   }
+  //   return null;
+  // }
 
   Future<String?> _scanOcrRoll(InputImage inputImage) async {
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);

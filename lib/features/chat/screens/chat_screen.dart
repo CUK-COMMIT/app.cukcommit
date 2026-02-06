@@ -13,7 +13,7 @@ import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 // import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 // import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:video_player/video_player.dart';
+// import 'package:video_player/video_player.dart';
 import 'package:intl/intl.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 
@@ -35,7 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isReplying = false;
   bool _showEmojiPicker = false;
   FocusNode _messageFocusNode = FocusNode();
-  Map<String, VideoPlayerController> _videoControllers = {};
+  // Map<String, VideoPlayerController> _videoControllers = {};
   ChatMessage? _replyToMessage;
   // late MediaHandler _mediaHandler;
   late ChatProvider provider;
@@ -156,9 +156,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     // deactivate();
 
-    for (var controller in _videoControllers.values) {
-      controller.dispose();
-    }
+    // for (var controller in _videoControllers.values) {
+    //   controller.dispose();
+    // }
 
     super.dispose();
   }
@@ -1541,11 +1541,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         _buildReplyContent(message, isMe, isDarkMode),
 
                       if (message.messageType == MessageType.text)
-                        _buildTextMessage(message, isMe, isDarkMode)
-                      else if (message.messageType == MessageType.image)
-                        _buildImageMessage(message, isMe, isDarkMode)
-                      else if (message.messageType == MessageType.video)
-                        _buildVideoMessage(message, isMe, isDarkMode),
+                        _buildTextMessage(message, isMe, isDarkMode),
+                      // else if (message.messageType == MessageType.image)
+                      //   _buildImageMessage(message, isMe, isDarkMode)
+                      // else if (message.messageType == MessageType.video)
+                      //   _buildVideoMessage(message, isMe, isDarkMode),
 
                       Padding(
                         padding: EdgeInsets.only(top: 4),
@@ -1637,125 +1637,125 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildVideoMessage(ChatMessage message, bool isMe, bool isDarkMode) {
-    // initialize video controller if not already initialized
-    if (!_videoControllers.containsKey(message.id)) {
-      final controller = VideoPlayerController.file(File(message.mediaUrl!));
-      controller.initialize().then((_) {
-        setState(() {});
-      });
-      _videoControllers[message.id] = controller;
-    }
+  // Widget _buildVideoMessage(ChatMessage message, bool isMe, bool isDarkMode) {
+  //   // initialize video controller if not already initialized
+  //   if (!_videoControllers.containsKey(message.id)) {
+  //     final controller = VideoPlayerController.file(File(message.mediaUrl!));
+  //     controller.initialize().then((_) {
+  //       setState(() {});
+  //     });
+  //     _videoControllers[message.id] = controller;
+  //   }
 
-    final controller = _videoControllers[message.id]!;
+  //   final controller = _videoControllers[message.id]!;
 
-    return GestureDetector(
-      onTap: () {
-        //navigate to full screen video player
-      },
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: isMe
-                  ? AppColors.primary
-                  : (isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-                  child: Container(
-                    width: MediaQuery.of(context).size.width * 0.6,
-                    height: 300,
-                    color: Colors.black,
-                    child: controller.value.isInitialized
-                        ? AspectRatio(
-                            aspectRatio: controller.value.aspectRatio,
-                            child: VideoPlayer(controller),
-                          )
-                        : Center(
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                            ),
-                          ),
-                  ),
-                ),
-                if (message.content.isNotEmpty) //only show if caption exists
-                  Container(
-                    width: MediaQuery.of(context).size.width * 0.6 - 20,
-                    padding: EdgeInsets.all(10),
-                    child: Text(
-                      message.content,
-                      style: TextStyle(
-                        color: isDarkMode ? Colors.white : Colors.black87,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (controller.value.isInitialized)
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.play_arrow, color: Colors.white, size: 30),
-            ), //Container
-        ],
-      ), //Stack
-    ); //GestureDetector
-  }
+  //   return GestureDetector(
+  //     onTap: () {
+  //       //navigate to full screen video player
+  //     },
+  //     child: Stack(
+  //       alignment: Alignment.center,
+  //       children: [
+  //         Container(
+  //           decoration: BoxDecoration(
+  //             color: isMe
+  //                 ? AppColors.primary
+  //                 : (isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200),
+  //             borderRadius: BorderRadius.circular(12),
+  //           ),
+  //           child: Column(
+  //             crossAxisAlignment: CrossAxisAlignment.start,
+  //             children: [
+  //               ClipRRect(
+  //                 borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+  //                 child: Container(
+  //                   width: MediaQuery.of(context).size.width * 0.6,
+  //                   height: 300,
+  //                   color: Colors.black,
+  //                   child: controller.value.isInitialized
+  //                       ? AspectRatio(
+  //                           aspectRatio: controller.value.aspectRatio,
+  //                           child: VideoPlayer(controller),
+  //                         )
+  //                       : Center(
+  //                           child: CircularProgressIndicator(
+  //                             color: Colors.white,
+  //                           ),
+  //                         ),
+  //                 ),
+  //               ),
+  //               if (message.content.isNotEmpty) //only show if caption exists
+  //                 Container(
+  //                   width: MediaQuery.of(context).size.width * 0.6 - 20,
+  //                   padding: EdgeInsets.all(10),
+  //                   child: Text(
+  //                     message.content,
+  //                     style: TextStyle(
+  //                       color: isDarkMode ? Colors.white : Colors.black87,
+  //                       fontSize: 14,
+  //                     ),
+  //                   ),
+  //                 ),
+  //             ],
+  //           ),
+  //         ),
+  //         if (controller.value.isInitialized)
+  //           Container(
+  //             width: 50,
+  //             height: 50,
+  //             decoration: BoxDecoration(
+  //               color: Colors.black.withValues(alpha: 0.5),
+  //               shape: BoxShape.circle,
+  //             ),
+  //             child: Icon(Icons.play_arrow, color: Colors.white, size: 30),
+  //           ), //Container
+  //       ],
+  //     ), //Stack
+  //   ); //GestureDetector
+  // }
 
-  Widget _buildImageMessage(ChatMessage message, bool isMe, bool isDarkMode) {
-    return GestureDetector(
-      onTap: () {
-        // show full screen image viewer
-      },
-      child: Container(
-        padding: EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: isMe
-              ? AppColors.primary
-              : (isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-              child: Image.file(
-                File(message.mediaUrl!),
-                width: MediaQuery.of(context).size.width * 0.6,
-                height: 200,
-                fit: BoxFit.cover,
-              ),
-            ),
-            if (message.content.isNotEmpty) //only show if captaion exists
-              Container(
-                width: MediaQuery.of(context).size.width * 0.6 - 20,
-                padding: EdgeInsets.all(10),
-                child: Text(
-                  message.content,
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ); //Container
-  }
+  // Widget _buildImageMessage(ChatMessage message, bool isMe, bool isDarkMode) {
+  //   return GestureDetector(
+  //     onTap: () {
+  //       // show full screen image viewer
+  //     },
+  //     child: Container(
+  //       padding: EdgeInsets.all(4),
+  //       decoration: BoxDecoration(
+  //         color: isMe
+  //             ? AppColors.primary
+  //             : (isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200),
+  //         borderRadius: BorderRadius.circular(12),
+  //       ),
+  //       child: Column(
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           ClipRRect(
+  //             borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+  //             child: Image.file(
+  //               File(message.mediaUrl!),
+  //               width: MediaQuery.of(context).size.width * 0.6,
+  //               height: 200,
+  //               fit: BoxFit.cover,
+  //             ),
+  //           ),
+  //           if (message.content.isNotEmpty) //only show if captaion exists
+  //             Container(
+  //               width: MediaQuery.of(context).size.width * 0.6 - 20,
+  //               padding: EdgeInsets.all(10),
+  //               child: Text(
+  //                 message.content,
+  //                 style: TextStyle(
+  //                   color: isDarkMode ? Colors.white : Colors.black87,
+  //                   fontSize: 14,
+  //                 ),
+  //               ),
+  //             ),
+  //         ],
+  //       ),
+  //     ),
+  //   ); //Container
+  // }
 
   Widget _buildTextMessage(ChatMessage message, bool isMe, bool isDarkMode) {
     return Container(

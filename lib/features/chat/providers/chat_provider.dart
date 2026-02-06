@@ -1074,6 +1074,37 @@ class ChatProvider with ChangeNotifier {
   }
 
   // ================= CLEANUP =================
+
+  /// Clear all chat data (called on logout)
+  Future<void> clear() async {
+    // Unsubscribe from all channels
+    for (final channel in _channels.values) {
+      channel.unsubscribe();
+    }
+    _channels.clear();
+
+    // Cancel connectivity subscription
+    _connectivitySub?.cancel();
+    _connectivitySub = null;
+
+    // Clear active room
+    clearActiveRoom(_activeRoomId);
+
+    // Reset all state variables
+    _chatRooms = [];
+    _messages = {};
+    _activeRoomId = null;
+    _isLoading = false;
+    _error = null;
+    _isFlushing = false;
+    _isFlushingDeletes = false;
+    _lastKnownOnline = true;
+    _hasGlobalSubscription = false;
+    selectedMessages.clear();
+
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     // Unsubscribe from all channels

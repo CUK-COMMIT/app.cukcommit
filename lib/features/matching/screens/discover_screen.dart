@@ -326,7 +326,7 @@
                                         width:
                                             MediaQuery.of(context).size.width *
                                             0.3,
-                                        // height: MediaQuery.of(context).size.height * 0.3,
+                                        height: MediaQuery.of(context).size.height * 0.3,
                                       ),
                                     ),
                                     const Spacer(),
@@ -340,7 +340,7 @@
                                         width:
                                             MediaQuery.of(context).size.width *
                                             0.3,
-                                        // height: MediaQuery.of(context).size.height * 0.3,
+                                        height: MediaQuery.of(context).size.height * 0.3,
                                       ),
                                     ),
                                   ],
@@ -400,7 +400,7 @@
                 ],
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _actionButton(
                     icon: Icons.close_rounded,
@@ -409,6 +409,7 @@
                         context.read<MatchingProvider>().dislikeCurrent(),
                     isDarkMode: isDarkMode,
                   ),
+                  const SizedBox(width: 20),
                   _actionButton(
                     icon: Icons.favorite_rounded,
                     color: AppColors.primary,
@@ -499,7 +500,7 @@
       required Color color,
       required VoidCallback onPressed,
       required bool isDarkMode,
-      double size = 56,
+      double size = 65,
     }) {
       return Container(
         decoration: BoxDecoration(
@@ -508,8 +509,8 @@
             BoxShadow(
               color: color.withValues(alpha: 0.2),
               blurRadius: 10,
-              // offset: const Offset(0, 5),
-              spreadRadius: 2,
+              offset: const Offset(0, 5),
+              spreadRadius: 5,
             ),
           ],
         ),
@@ -526,7 +527,7 @@
                 shape: BoxShape.circle,
                 // color: isDarkMode ? Colors.grey.shade800 : Colors.white,
               ),
-              child: Icon(icon, color: color, size: size * 0.5),
+              child: Icon(icon, color: color, size: size * 0.65),
             ),
           ),
         ),

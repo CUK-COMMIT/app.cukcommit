@@ -132,30 +132,27 @@ class MatchingProvider extends ChangeNotifier {
       }
     } else {
       try {
-          final results = await _repo.getMatchesFromEngine();
+        final results = await _repo.getMatchesFromEngine();
 
-          // print('results $results');
-          if (results.isEmpty) {
-            _cooldownActive = true;
-            _matches = [];
-          } else {
-            _cooldownActive = false;
-            _discoverCache = results.take(20).toList();
-            _matches = List.from(_discoverCache);
+        // print('results $results');
+        if (results.isEmpty) {
+          _cooldownActive = true;
+          _matches = [];
+        } else {
+          _cooldownActive = false;
+          _discoverCache = results.take(20).toList();
+          _matches = List.from(_discoverCache);
 
-            await prefs.setInt(
-              'discover_last_fetch',
-              now.millisecondsSinceEpoch,
-            );
-            await prefs.setString(
-              'discover_cache',
-              jsonEncode(_discoverCache.map((e) => e.toJson()).toList()),
-            );
-          }
-        } catch (e) {
-          _error = e.toString();
-          print(_error);
+          await prefs.setInt('discover_last_fetch', now.millisecondsSinceEpoch);
+          await prefs.setString(
+            'discover_cache',
+            jsonEncode(_discoverCache.map((e) => e.toJson()).toList()),
+          );
         }
+      } catch (e) {
+        _error = e.toString();
+        print(_error);
+      }
     }
 
     _isLoading = false;
@@ -275,6 +272,27 @@ class MatchingProvider extends ChangeNotifier {
 
   void clearError() {
     _error = null;
+    notifyListeners();
+  }
+
+  /// Clear all matching data (called on logout)
+  Future<void> clear() async {
+    _matches = [];
+    _discoverCache = [];
+    _myMatches = [];
+    _exclusiveContent = [];
+    _criteria = const MatchCriteria();
+    _isLoading = false;
+    _isLoadingContent = false;
+    _cooldownActive = false;
+    _currentMatchIndex = 0;
+    _error = null;
+
+    // Clear SharedPreferences cache
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('discover_last_fetch');
+    await prefs.remove('discover_cache');
+
     notifyListeners();
   }
 }

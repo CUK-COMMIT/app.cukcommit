@@ -1,7 +1,10 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/providers/theme_provider.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
+import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -186,70 +189,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     //     ),
                     //   ],
                     // ),
-                    const SizedBox(height: 20),
+                    // const SizedBox(height: 20),
                     // notification settings section
-                    _buildSectionCard(
-                      context,
-                      icon: Icons.notifications_outlined,
-                      title: 'Notification Settings',
-                      isDarkMode: isDarkMode,
-                      cardColor: cardColor,
-                      children: [
-                        _buildSwitchItem(
-                          key: 'showNotifications',
-                          icon: Icons.notifications_outlined,
-                          title: 'Push Notifications',
-                          subtitle: 'Recieve notifications for new messages',
-                          value: preferences['notications'] ?? true,
-                          isLoading: _loadingStates['notications'] ?? false,
-                          onChanged: (value) async {
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'notifications',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                        _buildDivider(isDarkMode),
-                        _buildSwitchItem(
-                          key: 'matchAlerts',
-                          icon: Icons.favorite_border,
-                          title: 'Match Alerts',
-                          subtitle: 'Get notified when you match with someone',
-                          value: preferences['matchAlerts'] ?? true,
-                          isLoading: _loadingStates['matchAlerts'] ?? false,
-                          onChanged: (value) async {
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'matchAlerts',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                        _buildDivider(isDarkMode),
-                        _buildSwitchItem(
-                          key: 'messageAlerts',
-                          icon: Icons.message_outlined,
-                          title: 'Message Notifications',
-                          subtitle: 'Get notified when you recieve messages',
-                          value: preferences['messageAlerts'] ?? true,
-                          isLoading: _loadingStates['messageAlerts'] ?? false,
-                          onChanged: (value) async {
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'messageAlerts',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                      ],
-                    ),
+                    // _buildSectionCard(
+                    //   context,
+                    //   icon: Icons.notifications_outlined,
+                    //   title: 'Notification Settings',
+                    //   isDarkMode: isDarkMode,
+                    //   cardColor: cardColor,
+                    //   children: [
+                    //     _buildSwitchItem(
+                    //       key: 'showNotifications',
+                    //       icon: Icons.notifications_outlined,
+                    //       title: 'Push Notifications',
+                    //       subtitle: 'Recieve notifications for new messages',
+                    //       value: preferences['notications'] ?? true,
+                    //       isLoading: _loadingStates['notications'] ?? false,
+                    //       onChanged: (value) async {
+                    //         await _updatePreference(
+                    //           provider,
+                    //           preferences,
+                    //           'notifications',
+                    //           value,
+                    //         );
+                    //       },
+                    //       isDarkMode: isDarkMode,
+                    //     ),
+                    //     _buildDivider(isDarkMode),
+                    //     _buildSwitchItem(
+                    //       key: 'matchAlerts',
+                    //       icon: Icons.favorite_border,
+                    //       title: 'Match Alerts',
+                    //       subtitle: 'Get notified when you match with someone',
+                    //       value: preferences['matchAlerts'] ?? true,
+                    //       isLoading: _loadingStates['matchAlerts'] ?? false,
+                    //       onChanged: (value) async {
+                    //         await _updatePreference(
+                    //           provider,
+                    //           preferences,
+                    //           'matchAlerts',
+                    //           value,
+                    //         );
+                    //       },
+                    //       isDarkMode: isDarkMode,
+                    //     ),
+                    //     _buildDivider(isDarkMode),
+                    //     _buildSwitchItem(
+                    //       key: 'messageAlerts',
+                    //       icon: Icons.message_outlined,
+                    //       title: 'Message Notifications',
+                    //       subtitle: 'Get notified when you recieve messages',
+                    //       value: preferences['messageAlerts'] ?? true,
+                    //       isLoading: _loadingStates['messageAlerts'] ?? false,
+                    //       onChanged: (value) async {
+                    //         await _updatePreference(
+                    //           provider,
+                    //           preferences,
+                    //           'messageAlerts',
+                    //           value,
+                    //         );
+                    //       },
+                    //       isDarkMode: isDarkMode,
+                    //     ),
+                    //   ],
+                    // ),
                     const SizedBox(height: 20),
                     // App Settings section
                     _buildSectionCard(
@@ -334,16 +337,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                   TextButton(
                                     onPressed: () async {
-                                      await Supabase.instance.client.auth
-                                          .signOut();
-                                      if (context.mounted) {
-                                        Navigator.pop(context);
-                                        Navigator.pushNamedAndRemoveUntil(
-                                          context,
-                                          RouteNames.login,
-                                          (route) => false,
-                                        );
-                                      } else {
+                                      try {
+                                        await safeApi(() async {
+                                          await Supabase.instance.client.auth
+                                              .signOut(
+                                                scope: SignOutScope.global,
+                                              );
+                                        });
+
+                                        // Clear all providers
+                                        context.read<ProfileProvider>().clear();
+                                        await context
+                                            .read<MatchingProvider>()
+                                            .clear();
+                                        await context
+                                            .read<ChatProvider>()
+                                            .clear();
+                                        context
+                                            .read<NotificationProvider>()
+                                            .clear();
+
+                                        // Remove FCM token mapping
+                                        final userId = Supabase
+                                            .instance
+                                            .client
+                                            .auth
+                                            .currentUser
+                                            ?.id;
+                                        if (userId != null) {
+                                          await Supabase.instance.client
+                                              .from('user_push_tokens')
+                                              .delete()
+                                              .eq('user_id', userId);
+                                        }
+
+                                        // Reset navigation completely
+                                        if (context.mounted) {
+                                          Navigator.of(
+                                            context,
+                                          ).pushNamedAndRemoveUntil(
+                                            RouteNames.login,
+                                            (route) => false,
+                                          );
+                                        }
+                                      } catch (e) {
                                         ScaffoldMessenger.of(
                                           context,
                                         ).showSnackBar(

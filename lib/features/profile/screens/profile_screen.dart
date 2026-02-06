@@ -36,32 +36,88 @@ class ProfileScreen extends StatelessWidget {
           // Show error state
           if (profileProvider.error != null &&
               profileProvider.profileDetails == null) {
+            final isProfileNotSetup = profileProvider.error!.contains(
+              'Profile not set up yet\nStudent Id under verification',
+            );
+
             return Scaffold(
+              appBar: AppBar(
+                title: Text('Profile'),
+                backgroundColor: isDarkMode
+                    ? AppColors.backgroundDark
+                    : Colors.white,
+              ),
               body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 64, color: Colors.red),
-                    SizedBox(height: 16),
-                    Text(
-                      'Failed to load profile',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isProfileNotSetup
+                            ? Icons.person_add_outlined
+                            : Icons.error_outline,
+                        size: 64,
+                        color: isProfileNotSetup
+                            ? AppColors.primary
+                            : Colors.red,
                       ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      profileProvider.error ?? '',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                    SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => profileProvider.refreshProfile(),
-                      child: Text('Retry'),
-                    ),
-                  ],
+                      SizedBox(height: 16),
+                      Text(
+                        isProfileNotSetup
+                            ? 'Student Id under verification'
+                            : 'Failed to load profile',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: isDarkMode ? Colors.white : Colors.black,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        profileProvider.error ?? '',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: isDarkMode
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                      SizedBox(height: 24),
+                      if (isProfileNotSetup)
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              RouteNames.editProfile,
+                            );
+                          },
+                          icon: Icon(Icons.edit),
+                          label: Text('Verifying Student Id'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                          ),
+                        )
+                      else
+                        ElevatedButton(
+                          onPressed: () => profileProvider.refreshProfile(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                          ),
+                          child: Text('Retry'),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -73,7 +129,7 @@ class ProfileScreen extends StatelessWidget {
           // Fallback if no profile data
           if (profile == null) {
             return Scaffold(
-              body: Center(child: Text('No profile data available')),
+              body: Center(child: Text('Student Id under verification')),
             );
           }
 
@@ -417,30 +473,38 @@ class ProfileScreen extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: Consumer<IcebreakerProvider>(
                     builder: (context, icebreakerProvider, child) {
-                      final answeredIcebreakers =
-                          icebreakerProvider.getAnsweredIcebreakers();
-                      final unansweredIcebreakers =
-                          icebreakerProvider.getUnansweredIcebreakers();
+                      final answeredIcebreakers = icebreakerProvider
+                          .getAnsweredIcebreakers();
+                      final unansweredIcebreakers = icebreakerProvider
+                          .getUnansweredIcebreakers();
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   "Icebreakers",
                                   style: AppTextStyles.h3Light.copyWith(
-                                    color: isDarkMode ? Colors.white : Colors.black,
+                                    color: isDarkMode
+                                        ? Colors.white
+                                        : Colors.black,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 18,
                                   ),
                                 ),
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.pushNamed(context, RouteNames.icebreakers);
+                                    Navigator.pushNamed(
+                                      context,
+                                      RouteNames.icebreakers,
+                                    );
                                   },
                                   child: Text("See all"),
                                 ),
@@ -455,12 +519,15 @@ class ProfileScreen extends StatelessWidget {
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 padding: EdgeInsets.symmetric(horizontal: 16),
-                                itemCount:
-                                    answeredIcebreakers.length > 3 ? 3 : answeredIcebreakers.length,
+                                itemCount: answeredIcebreakers.length > 3
+                                    ? 3
+                                    : answeredIcebreakers.length,
                                 itemBuilder: (context, index) {
                                   final icebreaker = answeredIcebreakers[index];
                                   final answers =
-                                      icebreakerProvider.userAnswers[icebreaker.id] ?? [];
+                                      icebreakerProvider.userAnswers[icebreaker
+                                          .id] ??
+                                      [];
 
                                   return Container(
                                     width: 250,
@@ -478,15 +545,18 @@ class ProfileScreen extends StatelessWidget {
                                     ),
                                     child: IcebreakerCard(
                                       icebreaker: icebreaker,
-                                      answer: answers.isNotEmpty ? answers.first.answer : null,
+                                      answer: answers.isNotEmpty
+                                          ? answers.first.answer
+                                          : null,
                                       isCompact: true,
                                       onTap: () {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => IcebreakerDetailScreen(
-                                              icebreaker: icebreaker,
-                                            ),
+                                            builder: (context) =>
+                                                IcebreakerDetailScreen(
+                                                  icebreaker: icebreaker,
+                                                ),
                                           ),
                                         );
                                       },
@@ -500,7 +570,10 @@ class ProfileScreen extends StatelessWidget {
                           // ================= NO ANSWERS STATE =================
                           if (answeredIcebreakers.isEmpty) ...[
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
                               child: Text(
                                 "No answered icebreakers yet",
                                 style: TextStyle(
@@ -516,10 +589,12 @@ class ProfileScreen extends StatelessWidget {
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 padding: EdgeInsets.symmetric(horizontal: 16),
-                                itemCount:
-                                    unansweredIcebreakers.length > 6 ? 6 : unansweredIcebreakers.length,
+                                itemCount: unansweredIcebreakers.length > 6
+                                    ? 6
+                                    : unansweredIcebreakers.length,
                                 itemBuilder: (context, index) {
-                                  final icebreaker = unansweredIcebreakers[index];
+                                  final icebreaker =
+                                      unansweredIcebreakers[index];
 
                                   return Container(
                                     width: 250,
@@ -543,9 +618,10 @@ class ProfileScreen extends StatelessWidget {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => IcebreakerDetailScreen(
-                                              icebreaker: icebreaker,
-                                            ),
+                                            builder: (context) =>
+                                                IcebreakerDetailScreen(
+                                                  icebreaker: icebreaker,
+                                                ),
                                           ),
                                         );
                                       },
@@ -560,7 +636,6 @@ class ProfileScreen extends StatelessWidget {
                     },
                   ),
                 ),
-
               ],
             ),
           );
