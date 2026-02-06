@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cuk_commit/features/onboarding/screens/interests_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/photo_upload_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/student_verification_screen.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/features/auth/screens/login_screen.dart';
@@ -22,8 +23,9 @@ class _AuthGateState extends State<AuthGate> {
   final _repo = OnboardingRepository();
 
   bool _loading = true;
-  String? _routeTo; // RouteNames.discover / onboarding / login
+  String? _routeTo;
   late final StreamSubscription<AuthState> _sub;
+  bool _fcmInitialized = false;
 
   @override
   void initState() {
@@ -31,25 +33,77 @@ class _AuthGateState extends State<AuthGate> {
 
     _decide();
 
-    _sub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+    _sub = Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
       if (!mounted) return;
 
-      // Ignore password recovery events - let the router handle it
-      if (data.event == AuthChangeEvent.passwordRecovery) {
-        debugPrint("AuthGate: Ignoring password recovery event");
-        return;
+      if (data.session != null && !_fcmInitialized) {
+        _fcmInitialized = true;
+
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          await _setupFcm();
+        });
       }
+
+      if (data.event == AuthChangeEvent.passwordRecovery) return;
 
       setState(() => _loading = true);
       _decide();
     });
   }
 
+  Future<void> _setupFcm() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    await FirebaseMessaging.instance.requestPermission();
+
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token != null) {
+      await Supabase.instance.client.from('user_push_tokens').upsert({
+        'user_id': user.id,
+        'fcm_token': token,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    }
+
+    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
+
+      await Supabase.instance.client.from('user_push_tokens').upsert({
+        'user_id': user.id,
+        'fcm_token': newToken,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    });
+  }
+
+
   @override
   void dispose() {
     _sub.cancel();
     super.dispose();
   }
+
+  Future<void> registerFcmTokenIfNeeded() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    final token = await FirebaseMessaging.instance.getToken();
+    print("fcm token: $token");
+    if (token == null) return;
+
+    await Supabase.instance.client
+        .from('user_push_tokens')
+        .upsert({
+          'user_id': user.id,
+          'fcm_token': token,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+
+    print("FCM token saved to database");
+  }
+
 
   Future<void> _decide() async {
     try {

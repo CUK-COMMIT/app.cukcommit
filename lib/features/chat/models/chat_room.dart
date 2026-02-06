@@ -6,11 +6,11 @@ class ChatRoom {
   final String matchName;
   final String matchId;
   final String matchImage;
-  final bool isMatchOnline;
   final DateTime createdAt;
   final DateTime? lastActivity;
   final ChatMessage? lastMessage;
   final int unreadCount;
+  bool isMatchOnline;
 
   ChatRoom({
     required this.id,
@@ -18,11 +18,11 @@ class ChatRoom {
     required this.matchName,
     required this.matchId,
     required this.matchImage,
-    this.isMatchOnline = false,
     required this.createdAt,
     this.lastActivity,
     this.lastMessage,
     this.unreadCount = 0,
+    this.isMatchOnline = false,
   });
 
   ChatRoom copyWith({

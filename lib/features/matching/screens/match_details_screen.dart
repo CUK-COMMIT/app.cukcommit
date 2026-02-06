@@ -1,4 +1,5 @@
 // matching/screens
+import 'package:cuk_commit/core/services/sharing_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,26 +10,20 @@ import '../models/match_result.dart';
 class MatchDetailsScreen extends StatefulWidget {
   final MatchResult match;
 
-  const MatchDetailsScreen({
-    super.key,
-    required this.match,
-  });
+  const MatchDetailsScreen({super.key, required this.match});
 
   @override
-  State<MatchDetailsScreen> createState() =>
-      _MatchDetailsScreenState();
+  State<MatchDetailsScreen> createState() => _MatchDetailsScreenState();
 }
 
-class _MatchDetailsScreenState
-    extends State<MatchDetailsScreen> {
+class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
   late PageController _pageController;
   int _currentPage = 0;
 
   @override
   void initState() {
     super.initState();
-    _pageController =
-        PageController(initialPage: _currentPage);
+    _pageController = PageController(initialPage: _currentPage);
   }
 
   @override
@@ -39,8 +34,7 @@ class _MatchDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -63,10 +57,7 @@ class _MatchDetailsScreenState
               color: Colors.black.withValues(alpha: 0.3),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.arrow_back_rounded,
-              color: Colors.white,
-            ),
+            child: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           ),
         ),
         actions: [
@@ -78,10 +69,7 @@ class _MatchDetailsScreenState
             ),
             child: IconButton(
               onPressed: _showSharedOptions,
-              icon: const Icon(
-                Icons.share,
-                color: Colors.white,
-              ),
+              icon: const Icon(Icons.share, color: Colors.white),
             ),
           ),
         ],
@@ -109,7 +97,7 @@ class _MatchDetailsScreenState
                       itemBuilder: (context, index) {
                         return Hero(
                           tag: 'profile-${widget.match.id}',
-                          child: Image.asset(
+                          child: Image.network(
                             widget.match.images[index],
                             fit: BoxFit.cover,
                           ),
@@ -131,8 +119,7 @@ class _MatchDetailsScreenState
                           end: Alignment.bottomCenter,
                           colors: [
                             Colors.transparent,
-                            Colors.black
-                                .withValues(alpha: 0.7),
+                            Colors.black.withValues(alpha: 0.7),
                           ],
                         ),
                       ),
@@ -145,25 +132,19 @@ class _MatchDetailsScreenState
                     left: 0,
                     right: 0,
                     child: Row(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
                         widget.match.images.length,
                         (index) => AnimatedContainer(
-                          duration:
-                              const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(
-                              horizontal: 4),
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
                           height: 8,
-                          width:
-                              _currentPage == index ? 24 : 8,
+                          width: _currentPage == index ? 24 : 8,
                           decoration: BoxDecoration(
                             color: _currentPage == index
                                 ? AppColors.primary
-                                : Colors.white
-                                    .withValues(alpha: 0.5),
-                            borderRadius:
-                                BorderRadius.circular(4),
+                                : Colors.white.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
                       ),
@@ -171,40 +152,40 @@ class _MatchDetailsScreenState
                   ),
 
                   // Gallery indicator
-                  Positioned(
-                    top: 26,
-                    left: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            Colors.black.withValues(alpha: 0.6),
-                        borderRadius:
-                            BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(
-                            Icons.photo_library_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'View All',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // Positioned(
+                  //   top: 26,
+                  //   left: 16,
+                  //   child: Container(
+                  //     padding: const EdgeInsets.symmetric(
+                  //       horizontal: 12,
+                  //       vertical: 6,
+                  //     ),
+                  //     decoration: BoxDecoration(
+                  //       color:
+                  //           Colors.black.withValues(alpha: 0.6),
+                  //       borderRadius:
+                  //           BorderRadius.circular(20),
+                  //     ),
+                  //     child: Row(
+                  //       children: const [
+                  //         Icon(
+                  //           Icons.photo_library_rounded,
+                  //           color: Colors.white,
+                  //           size: 16,
+                  //         ),
+                  //         SizedBox(width: 4),
+                  //         Text(
+                  //           'View All',
+                  //           style: TextStyle(
+                  //             color: Colors.white,
+                  //             fontSize: 12,
+                  //             fontWeight: FontWeight.w500,
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
 
                   // Online status
                   Positioned(
@@ -216,10 +197,8 @@ class _MatchDetailsScreenState
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color:
-                            Colors.black.withValues(alpha: 0.6),
-                        borderRadius:
-                            BorderRadius.circular(20),
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
                         children: [
@@ -235,9 +214,7 @@ class _MatchDetailsScreenState
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            widget.match.isOnline
-                                ? 'Online'
-                                : 'Offline',
+                            widget.match.isOnline ? 'Online' : 'Offline',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -256,15 +233,13 @@ class _MatchDetailsScreenState
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Text(
                         '${widget.match.name}, ${widget.match.program}',
-                        style: textTheme.headlineMedium
-                            ?.copyWith(
+                        style: textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -328,10 +303,7 @@ class _MatchDetailsScreenState
 
                   const SizedBox(height: 10),
 
-                  Text(
-                    widget.match.bio,
-                    style: textTheme.bodyLarge,
-                  ),
+                  Text(widget.match.bio, style: textTheme.bodyLarge),
 
                   const SizedBox(height: 24),
 
@@ -349,25 +321,20 @@ class _MatchDetailsScreenState
                       children: widget.match.badges.map((badge) {
                         return Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            color: badge.color
-                                .withValues(alpha: 0.1),
-                            borderRadius:
-                                BorderRadius.circular(20),
+                            color: badge.color.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: badge.color
-                                  .withValues(alpha: 0.5),
+                              color: badge.color.withValues(alpha: 0.5),
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                badge.icon,
-                                size: 16,
-                                color: badge.color,
-                              ),
+                              Icon(badge.icon, size: 16, color: badge.color),
                               const SizedBox(width: 6),
                               Text(
                                 badge.name,
@@ -396,17 +363,17 @@ class _MatchDetailsScreenState
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
-                    children:
-                        widget.match.interests.map((interest) {
+                    children: widget.match.interests.map((interest) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         decoration: BoxDecoration(
                           color: isDarkMode
                               ? Colors.grey.shade800
                               : Colors.grey.shade200,
-                          borderRadius:
-                              BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isDarkMode
                                 ? Colors.grey.shade700
@@ -427,35 +394,30 @@ class _MatchDetailsScreenState
             ),
 
             Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Row(
-                mainAxisAlignment:
-                    MainAxisAlignment.spaceEvenly,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _actionButton(
                     context: context,
                     icon: Icons.close_rounded,
                     color: Colors.red,
                     label: 'Pass',
-                    onTap: () =>
-                        Navigator.pop(context, 'dislike'),
+                    onTap: () => Navigator.pop(context, 'dislike'),
                   ),
                   _actionButton(
                     context: context,
                     icon: Icons.star_rounded,
                     color: Colors.amber,
                     label: 'Super Like',
-                    onTap: () =>
-                        Navigator.pop(context, 'superlike'),
+                    onTap: () => Navigator.pop(context, 'superlike'),
                   ),
                   _actionButton(
                     context: context,
                     icon: Icons.favorite_rounded,
                     color: AppColors.primary,
                     label: 'Like',
-                    onTap: () =>
-                        Navigator.pop(context, 'like'),
+                    onTap: () => Navigator.pop(context, 'like'),
                   ),
                 ],
               ),
@@ -469,16 +431,13 @@ class _MatchDetailsScreenState
   }
 
   void _showPhotoShareOptions() {
-    final isDarkMode =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor:
-          isDarkMode ? Colors.grey.shade900 : Colors.white,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
@@ -487,21 +446,23 @@ class _MatchDetailsScreenState
           children: [
             const Text(
               'Photo Options',
-              style:
-                  TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             ListTile(
-              leading: Icon(Icons.share,
-                  color: isDarkMode ? Colors.white : Colors.black),
+              leading: Icon(
+                Icons.share,
+                color: isDarkMode ? Colors.white : Colors.black,
+              ),
               title: const Text('Share this Photo'),
               onTap: () {
                 Navigator.pop(context);
-                // SharingService.shareImages(
-                //   context,
-                //   widget.match.images[_currentPage],
-                //   widget.match.name,
-                // );
+                SharingService.shareImage(
+                  context,
+                  widget.match.images[_currentPage],
+                  'Check out ${widget.match.name}\'s photo!',
+                  widget.match.name,
+                );
               },
             ),
           ],
@@ -511,16 +472,13 @@ class _MatchDetailsScreenState
   }
 
   void _showSharedOptions() {
-    final isDarkMode =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor:
-          isDarkMode ? Colors.grey.shade900 : Colors.white,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
@@ -529,18 +487,18 @@ class _MatchDetailsScreenState
           children: [
             Text(
               'Share ${widget.match.name}\'s Profile',
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             ListTile(
-              leading: Icon(Icons.person,
-                  color: isDarkMode ? Colors.white : Colors.black),
+              leading: Icon(
+                Icons.person,
+                color: isDarkMode ? Colors.white : Colors.black,
+              ),
               title: const Text('Share Profile Info'),
               onTap: () {
                 Navigator.pop(context);
-                // SharingService.shareProfile(
-                //     context, widget.match);
+                SharingService.shareProfile(context, widget.match);
               },
             ),
           ],
@@ -556,8 +514,7 @@ class _MatchDetailsScreenState
     required BuildContext context,
     required VoidCallback onTap,
   }) {
-    final isDarkMode =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
@@ -568,9 +525,7 @@ class _MatchDetailsScreenState
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: isDarkMode
-                  ? Colors.grey.shade800
-                  : Colors.white,
+              color: isDarkMode ? Colors.grey.shade800 : Colors.white,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -588,9 +543,7 @@ class _MatchDetailsScreenState
           label,
           style: TextStyle(
             fontSize: 12,
-            color: isDarkMode
-                ? Colors.grey.shade300
-                : Colors.grey.shade700,
+            color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
             fontWeight: FontWeight.w500,
           ),
         ),

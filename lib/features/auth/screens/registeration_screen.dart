@@ -68,7 +68,8 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
     final email = _emailController.text.trim();
     final password = _passswordController.text;
 
-    final valid = _isNameValid(name) &&
+    final valid =
+        _isNameValid(name) &&
         _isEmailValid(email) &&
         _isPasswordValid(password) &&
         _agreeToTerms;
@@ -83,9 +84,9 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
 
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Could not open link")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Could not open link")));
     }
   }
 
@@ -113,7 +114,6 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
         throw Exception("Signup failed: user is null");
       }
 
-
       if (!mounted) return;
 
       Navigator.pushNamed(context, RouteNames.verification, arguments: email);
@@ -130,9 +130,9 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Registration failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Registration failed: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -152,7 +152,7 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
 
     try {
       // Supabase OAuth (Google)
-      await _supabase.auth.signInWithOAuth( 
+      await _supabase.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: "com.app.cukcommit://login-callback/",
       );
@@ -165,9 +165,9 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Google signup failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Google signup failed: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -267,7 +267,8 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
                     validator: (value) {
                       final v = (value ?? '').trim();
                       if (v.isEmpty) return "Name is required";
-                      if (v.length < 3) return "Name must be at least 3 characters";
+                      if (v.length < 3)
+                        return "Name must be at least 3 characters";
                       return null;
                     },
                   ),
@@ -343,7 +344,8 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
                     validator: (value) {
                       final v = value ?? '';
                       if (v.isEmpty) return "Password is required";
-                      if (v.length < 6) return "Password must be at least 6 characters";
+                      if (v.length < 6)
+                        return "Password must be at least 6 characters";
                       return null;
                     },
                   ),
@@ -383,7 +385,8 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
                             ),
                             children: [
                               const TextSpan(
-                                text: "By creating an account, you agree to our ",
+                                text:
+                                    "By creating an account, you agree to our ",
                               ),
                               TextSpan(
                                 text: "Terms of Service",
@@ -417,7 +420,9 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
                   CustomButton(
                     text: "Create Account",
                     isLoading: _isSubmitting,
-                    onPressed: (_isFormValid && !_isSubmitting) ? _createAccount : null,
+                    onPressed: (_isFormValid && !_isSubmitting)
+                        ? _createAccount
+                        : null,
                   ),
 
                   const SizedBox(height: 16),

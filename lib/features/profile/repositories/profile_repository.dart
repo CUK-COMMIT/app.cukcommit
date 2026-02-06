@@ -1,86 +1,320 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
 import '../models/pofile_details.dart';
 import '../models/profile_photo.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
 
 class ProfileRepository {
-  // Mock data - would be replaced with API calls in a real app.
-  Future<ProfileDetails> getProfileDetails(String userId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+  final SupabaseClient _client = Supabase.instance.client;
 
-    //mock data
-    return ProfileDetails(
-      id: "user123",
-      name: "John Doe",
-      bio: "I'm a software developer",
-      gender: "Male",
-      relationshipGoal: "Relationship",
-      isProfileCompleted: true,
-      verificationStatus: "completed",
-      department: "Computer Science",
-      program: "UG",
-      year: "2020",
-      isPremium: false,
-      joinedAt: DateTime(2025, 9, 19),
-      preferences: {
-        "showYear": true,
-        "showDepartment": true,
-        "darkMode": true,
-        "notifications": true,
-        "matchAlerts": true,
-        "messageAlerts": true,
-      },
-      // studentIdPhotoUrl: "https://via.placeholder.com/150",
+  // Fetch real profile data from Supabase
+  Future<ProfileDetails> getProfileDetails(String userId) async {
+    final profile = await safeApi(
+      () => _client
+          .from('profiles')
+          .select('''
+          id,
+          name,
+          bio,
+          gender,
+          relationship_goal,
+          match_preference,
+          is_profile_completed,
+          verification_status,
+          department,
+          program,
+          year,
+          created_at
+        ''')
+          .eq('id', userId)
+          .maybeSingle(),
     );
+
+    if (profile != null) {
+      final prefs = await safeApi(
+        () => _client
+            .from('user_preferences')
+            .select()
+            .eq('user_id', userId)
+            .maybeSingle(),
+      );
+
+      final badge = await safeApi(
+        () => _client
+            .from('user_badges')
+            .select('badge_id')
+            .eq('user_id', userId),
+      );
+
+      final bool isPremium = (badge as List?)?.isNotEmpty ?? false;
+
+      final details = ProfileDetails.fromMap({
+        'id': profile['id'],
+        'name': profile['name'],
+        'bio': profile['bio'],
+        'gender': profile['gender'],
+        'relationship_goal': profile['relationship_goal'],
+        'match_preference': profile['match_preference'] ?? 'both',
+        'is_profile_completed': profile['is_profile_completed'] ?? false,
+        'verification_status': profile['verification_status'],
+        'department': profile['department'],
+        'program': profile['program'],
+        'year': profile['year'],
+        'is_premium': isPremium,
+        'joined_at': DateTime.parse(profile['created_at']),
+        'preferences': {
+          'preferred_gender': prefs?['preferred_gender'] ?? 'all',
+          'preferred_years': List<String>.from(prefs?['preferred_years'] ?? []),
+          'preferred_departments': List<String>.from(
+            prefs?['preferred_departments'] ?? [],
+          ),
+          'preferred_programs': List<String>.from(
+            prefs?['preferred_programs'] ?? [],
+          ),
+        },
+      });
+
+      // Cache it
+      await saveProfileToCache(details);
+      return details;
+    }
+
+    // Fallback to cache
+    final cached = await getProfileFromCache(userId);
+    if (cached != null) return cached;
+
+    throw Exception('Profile not found');
   }
 
+  // Fetch user photos from Supabase
   Future<List<ProfilePhoto>> getUserPhotos(String userId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final res = await safeApi(
+        () => _client
+            .from('profile_photos')
+            .select('id, url, is_primary, slot_index, created_at')
+            .eq('user_id', userId)
+            .order('slot_index'),
+      );
 
-    //mock data
-    return [
-      ProfilePhoto(
-        id: "photo1",
-        url: "https://via.placeholder.com/150",
-        isPrimary: true,
-        uploadDate: DateTime(2025, 9, 19),
-      ),
-      ProfilePhoto(
-        id: "photo2",
-        url: "https://via.placeholder.com/150",
-        isPrimary: false,
-        uploadDate: DateTime(2025, 9, 19),
-      ),
-      ProfilePhoto(
-        id: "photo3",
-        url: "https://via.placeholder.com/150",
-        isPrimary: false,
-        uploadDate: DateTime(2025, 9, 19),
-      ),
-      ProfilePhoto(
-        id: "photo4",
-        url: "https://via.placeholder.com/150",
-        isPrimary: true,
-        uploadDate: DateTime(2025, 9, 19),
-      ),
-    ];
+      if (res != null) {
+        final photos = (res as List).map((photo) {
+          return ProfilePhoto(
+            id: photo['id'],
+            url: photo['url'],
+            isPrimary: photo['is_primary'] ?? false,
+            uploadDate: photo['created_at'] != null
+                ? (photo['created_at'] is DateTime
+                      ? photo['created_at']
+                      : DateTime.parse(photo['created_at']))
+                : DateTime.now(),
+          );
+        }).toList();
+
+        await savePhotosToCache(userId, photos);
+        return photos;
+      }
+
+      return await getPhotosFromCache(userId);
+    } catch (e) {
+      print('Error fetching user photos: $e');
+      return await getPhotosFromCache(userId);
+    }
   }
 
   Future<void> updateProfile(ProfileDetails details) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) throw Exception('Not logged in');
+
+      await safeApi(
+        () => _client
+            .from('profiles')
+            .update({
+              'name': details.name,
+              'bio': details.bio,
+              'gender': details.gender,
+              'relationship_goal': details.relationshipGoal,
+              'department': details.department,
+              'program': details.program,
+              'year': details.year,
+              'match_preference': details.preferences,
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', user.id),
+      );
+    } catch (e) {
+      print('Error updating profile: $e');
+      throw Exception('Failed to update profile');
+    }
   }
 
   Future<void> updatePhotos(List<ProfilePhoto> photos) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) throw Exception('Not logged in');
+
+      // This would typically involve uploading photos to storage
+      // and updating the profile_photos table
+      // Implementation depends on your specific requirements
+      await Future.delayed(const Duration(milliseconds: 300));
+    } catch (e) {
+      print('Error updating photos: $e');
+      throw Exception('Failed to update photos');
+    }
   }
 
   Future<void> updatePreferences(Map<String, dynamic> preferences) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    final user = _client.auth.currentUser;
+    if (user == null) throw Exception('Not logged in');
+
+    await safeApi(
+      () => _client.from('user_preferences').upsert({
+        'user_id': user.id,
+        'preferred_gender': preferences['preferred_gender'],
+        'preferred_years': preferences['preferred_years'],
+        'preferred_departments': preferences['preferred_departments'],
+        'preferred_programs': preferences['preferred_programs'],
+        'updated_at': DateTime.now().toIso8601String(),
+      }),
+    );
   }
 
-  Future<void> upgardeToPremium() async {
-    await Future.delayed(const Duration(milliseconds: 300));
+  Future<void> upgradeToPremium() async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw Exception('Not logged in');
+
+    // Find any premium badge
+    final badge = await safeApi(
+      () => _client
+          .from('premium_badges')
+          .select('id')
+          .eq('is_premium', true)
+          .limit(1)
+          .maybeSingle(),
+    );
+
+    if (badge == null) throw Exception('No premium badge found');
+
+    await safeApi(
+      () => _client.from('user_badges').upsert({
+        'user_id': user.id,
+        'badge_id': badge['id'],
+      }),
+    );
   }
 
   Future<void> deleteAccount() async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) throw Exception('Not logged in');
+
+      // Mark account as inactive instead of deleting
+      await safeApi(
+        () => _client
+            .from('profiles')
+            .update({'is_active': false})
+            .eq('id', user.id),
+      );
+
+      // Sign out the user
+      await safeApi(() => _client.auth.signOut());
+    } catch (e) {
+      print('Error deleting account: $e');
+      throw Exception('Failed to delete account');
+    }
+  }
+
+  // ================= CACHING =================
+
+  Future<void> saveProfileToCache(ProfileDetails profile) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'cached_profile_${profile.id}',
+        jsonEncode(profile.toMap()),
+      );
+    } catch (e) {
+      print('Error saving profile to cache: $e');
+    }
+  }
+
+  Future<ProfileDetails?> getProfileFromCache(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString('cached_profile_$userId');
+      if (jsonStr == null) return null;
+      return ProfileDetails.fromMap(jsonDecode(jsonStr));
+    } catch (e) {
+      print('Error fetching profile from cache: $e');
+      return null;
+    }
+  }
+
+  Future<void> savePhotosToCache(
+    String userId,
+    List<ProfilePhoto> photos,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> maps = photos
+          .map(
+            (p) => {
+              'id': p.id,
+              'url': p.url,
+              'is_primary': p.isPrimary,
+              'created_at': p.uploadDate.toIso8601String(),
+            },
+          )
+          .toList();
+
+      await prefs.setString('cached_photos_$userId', jsonEncode(maps));
+    } catch (e) {
+      print('Error saving photos to cache: $e');
+    }
+  }
+
+  Future<List<ProfilePhoto>> getPhotosFromCache(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString('cached_photos_$userId');
+      if (jsonStr == null) return [];
+
+      final List<dynamic> maps = jsonDecode(jsonStr);
+      return maps
+          .map(
+            (m) => ProfilePhoto(
+              id: m['id'],
+              url: m['url'],
+              isPrimary: m['is_primary'],
+              uploadDate: DateTime.parse(m['created_at']),
+            ),
+          )
+          .toList();
+    } catch (e) {
+      print('Error fetching photos from cache: $e');
+      return [];
+    }
+  }
+
+  Future<void> updateLastSeen() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    // print("Updating last_seen_at for ${user.id}");
+
+    try {
+      await safeApi(
+        () => _client
+            .from('profiles')
+            .update({'last_seen_at': DateTime.now().toUtc().toIso8601String()})
+            .eq('id', user.id),
+      );
+      // print("Updated last_seen_at success");
+    } catch (e) {
+      print("Error updating last_seen_at: $e");
+    }
   }
 }

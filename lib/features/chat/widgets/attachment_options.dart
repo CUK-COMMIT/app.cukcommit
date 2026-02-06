@@ -67,50 +67,8 @@ class AttachmentOptions extends StatelessWidget {
                 ],
             ),
             const SizedBox(height: 20),
-<<<<<<< HEAD
-          ]
-        ),
-        // decoration: BoxDecoration(
-        //   color: isDarkMode ? Colors.grey.shade900 : Colors.white,
-        //   borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        //   boxShadow: [
-        //     BoxShadow(
-        //       color: Colors.black.withValues(alpha: 0.1),
-        //       blurRadius: 10,
-        //       offset: const Offset(0, -2),
-        //     ),
-        //   ],
-        // ),
-        // child: Column(
-        //   mainAxisSize: MainAxisSize.min,
-        //   children: [
-        //     // Header
-        //     Row(
-        //       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        //       children: [
-        //         Text(
-        //           'Attach Media',
-        //           style: TextStyle(
-        //             fontSize: 18,
-        //             fontWeight: FontWeight.bold,
-        //             color: isDarkMode ? Colors.white : Colors.black,
-        //           ),
-        //         ),
-        //         IconButton(
-        //           icon: Icon(
-        //             Icons.close,
-        //             color: isDarkMode ? Colors.white : Colors.black,
-        //           ),
-        //           onPressed: () => Navigator.pop(context),
-        //         ),
-        //       ],
-        //     ),
-        //   ],
-        // ),
-=======
           ],
         ),
->>>>>>> bfafe5e712ae269e809a3e87232c84fcf2c4f1ce
       ),
     );
   }

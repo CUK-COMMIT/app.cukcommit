@@ -5,6 +5,7 @@ import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -138,53 +139,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Navigator.pushNamed(context, RouteNames.premium);
                       },
                     ),
-                    const SizedBox(height: 20),
-                    // privacy settings section
-                    _buildSectionCard(
-                      context,
-                      icon: Icons.shield_outlined,
-                      title: 'Privacy Settings',
-                      isDarkMode: isDarkMode,
-                      cardColor: cardColor,
-                      children: [
-                        _buildSwitchItem(
-                          key: 'showLocation',
-                          icon: Icons.location_on_outlined,
-                          title: 'Show Location',
-                          subtitle: 'Allow others to see your location',
-                          value: preferences['showLocation'] ?? true,
-                          isLoading: _loadingStates['showLocation'] ?? false,
-                          onChanged: (value) async {
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'showLocation',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                        _buildDivider(isDarkMode),
-                        _buildSwitchItem(
-                          key: 'showAge',
-                          icon: Icons.calendar_today_outlined,
-                          title: 'Show Age',
-                          subtitle: 'Display your age on your profile',
-                          value: preferences['showAge'] ?? true,
-                          isLoading: _loadingStates['showAge'] ?? false,
-                          onChanged: (value) async {
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'showAge',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                      ],
-                    ),
 
+                    // const SizedBox(height: 20),
+                    // privacy settings section
+                    // _buildSectionCard(
+                    //   context,
+                    //   icon: Icons.shield_outlined,
+                    //   title: 'Privacy Settings',
+                    //   isDarkMode: isDarkMode,
+                    //   cardColor: cardColor,
+                    //   children: [
+                    //     _buildSwitchItem(
+                    //       key: 'showDepartment',
+                    //       icon: Icons.location_on_outlined,
+                    //       title: 'Show Department',
+                    //       subtitle: 'Allow others to see your department',
+                    //       value: preferences['showDepartment'] ?? true,
+                    //       isLoading: _loadingStates['showDepartment'] ?? false,
+                    //       onChanged: (value) async {
+                    //         await _updatePreference(
+                    //           provider,
+                    //           preferences,
+                    //           'showDepartment',
+                    //           value,
+                    //         );
+                    //       },
+                    //       isDarkMode: isDarkMode,
+                    //     ),
+                    //     _buildDivider(isDarkMode),
+                    //     _buildSwitchItem(
+                    //       key: 'showYear',
+                    //       icon: Icons.calendar_today_outlined,
+                    //       title: 'Show Year',
+                    //       subtitle: 'Display your year on your profile',
+                    //       value: preferences['showYear'] ?? true,
+                    //       isLoading: _loadingStates['showYear'] ?? false,
+                    //       onChanged: (value) async {
+                    //         await _updatePreference(
+                    //           provider,
+                    //           preferences,
+                    //           'showYear',
+                    //           value,
+                    //         );
+                    //       },
+                    //       isDarkMode: isDarkMode,
+                    //     ),
+                    //   ],
+                    // ),
                     const SizedBox(height: 20),
                     // notification settings section
                     _buildSectionCard(
@@ -195,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       cardColor: cardColor,
                       children: [
                         _buildSwitchItem(
-                          key: 'showLocation',
+                          key: 'showNotifications',
                           icon: Icons.notifications_outlined,
                           title: 'Push Notifications',
                           subtitle: 'Recieve notifications for new messages',
@@ -264,7 +265,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: 'Dark Mode',
                           subtitle: 'Toogle between light and dark mode',
                           value: Provider.of<ThemeProvider>(context).isDarkMode,
-                          isLoading: _loadingStates['darkMode'] ?? false,
+                          isLoading: _loadingStates['darkMode'] ?? true,
                           onChanged: (value) async {
                             Provider.of<ThemeProvider>(
                               context,
@@ -332,13 +333,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(context);
-                                      Navigator.pushNamedAndRemoveUntil(
-                                        context,
-                                        RouteNames.login,
-                                        (route) => false,
-                                      );
+                                    onPressed: () async {
+                                      await Supabase.instance.client.auth
+                                          .signOut();
+                                      if (context.mounted) {
+                                        Navigator.pop(context);
+                                        Navigator.pushNamedAndRemoveUntil(
+                                          context,
+                                          RouteNames.login,
+                                          (route) => false,
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Failed to logout'),
+                                          ),
+                                        );
+                                      }
                                     },
                                     child: Text(
                                       'Log Out',
@@ -348,7 +361,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                   ),
                                 ],
-                              ), // AlertDialog
+                              ),
                             );
                           },
                         ),
@@ -375,17 +388,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
-                            ), // RoundedRectangleBorder
+                            ),
                             backgroundColor: cardColor,
                             titleTextStyle: TextStyle(
                               color: Colors.red,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                            ), // TextStyle
+                            ),
                             contentTextStyle: TextStyle(
                               color: subtitleColor,
                               fontSize: 16,
-                            ), // TextStyle
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(context),
@@ -395,9 +408,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     color: isDarkMode
                                         ? Colors.grey.shade400
                                         : Colors.grey.shade700,
-                                  ), // TextStyle
-                                ), // Text
-                              ), // TextButton
+                                  ),
+                                ),
+                              ),
 
                               TextButton(
                                 onPressed: () {
@@ -413,22 +426,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       behavior: SnackBarBehavior.floating,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(10),
-                                      ), // RoundedRectangleBorder
+                                      ),
                                       margin: EdgeInsets.all(16),
-                                    ), // SnackBar
+                                    ),
                                   );
-                                  // Navigate to Login
-                                  Navigator.pushNamedAndRemoveUntil(
-                                    context,
-                                    RouteNames.login,
-                                    (route) => false,
-                                  );
+                                  // Request account deletion and navigate to Login
+                                  _handleAccountDelete();
                                 },
                                 child: Text(
                                   'Delete',
                                   style: TextStyle(color: Colors.red),
-                                ), // Text
-                              ), // TextButton
+                                ),
+                              ),
                             ],
                           ),
                         );
@@ -439,6 +448,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 40),
               ],
             ),
+    );
+  }
+
+  Future<void> _handleAccountDelete() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId != null) {
+      await Supabase.instance.client.auth.admin.deleteUser(userId);
+    }
+
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      RouteNames.login,
+      (route) => false,
     );
   }
 

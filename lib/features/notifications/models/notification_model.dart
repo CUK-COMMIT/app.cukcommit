@@ -11,7 +11,12 @@ class NotificationModel {
   final String title;
   final String message;
   final String time;
-  final String? image;
+
+  // CRITICAL FIELDS FOR NAVIGATION
+  final String? targetUserId; // for like & match
+  final String? roomId;       // for message
+  final String? image;        // profile photo URL
+
   bool isRead;
 
   NotificationModel({
@@ -20,11 +25,14 @@ class NotificationModel {
     required this.title,
     required this.message,
     required this.time,
+    this.targetUserId,
+    this.roomId,
     this.image,
     this.isRead = false,
   });
 
-  // Convert NotificationType to String
+  // ---------------- TYPE CONVERSION ----------------
+
   static String typeToString(NotificationType type) {
     switch (type) {
       case NotificationType.like:
@@ -38,7 +46,6 @@ class NotificationModel {
     }
   }
 
-  // Convert String to NotificationType
   static NotificationType stringToType(String type) {
     switch (type) {
       case 'like':
@@ -48,26 +55,29 @@ class NotificationModel {
       case 'message':
         return NotificationType.message;
       case 'system':
-        return NotificationType.system;
       default:
         return NotificationType.system;
     }
   }
 
-  // Convert from Map (for API responses)
+  // ---------------- FROM API ----------------
+
   factory NotificationModel.fromMap(Map<String, dynamic> map) {
     return NotificationModel(
       id: map['id'] ?? '',
-      type: stringToType(map['type'] ?? 'system'),
+      type: stringToType(map['type']),
       title: map['title'] ?? '',
       message: map['message'] ?? '',
       time: map['time'] ?? '',
       image: map['image'],
-      isRead: map['isRead'] ?? false,
+      targetUserId: map['target_user_id'],  // REQUIRED
+      roomId: map['room_id'],               // REQUIRED
+      isRead: map['is_read'] ?? false,
     );
   }
 
-  // Convert to Map (for API requests)
+  // ---------------- TO API ----------------
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -76,11 +86,14 @@ class NotificationModel {
       'message': message,
       'time': time,
       'image': image,
-      'isRead': isRead,
+      'target_user_id': targetUserId,
+      'room_id': roomId,
+      'is_read': isRead,
     };
   }
 
-  // Copy with method
+  // ---------------- COPY ----------------
+
   NotificationModel copyWith({
     String? id,
     NotificationType? type,
@@ -88,6 +101,8 @@ class NotificationModel {
     String? message,
     String? time,
     String? image,
+    String? targetUserId,
+    String? roomId,
     bool? isRead,
   }) {
     return NotificationModel(
@@ -97,6 +112,8 @@ class NotificationModel {
       message: message ?? this.message,
       time: time ?? this.time,
       image: image ?? this.image,
+      targetUserId: targetUserId ?? this.targetUserId,
+      roomId: roomId ?? this.roomId,
       isRead: isRead ?? this.isRead,
     );
   }

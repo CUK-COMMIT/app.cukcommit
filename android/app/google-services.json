@@ -12,15 +12,33 @@
           "package_name": "com.app.cukcommit"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "307414611875-7fprh27adca1q07q7hl80ooe5v8nrj0r.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.app.cukcommit",
+            "certificate_hash": "1e52ed80977c0ba12f72e348039437af0a4d27b7"
+          }
+        },
+        {
+          "client_id": "307414611875-k4oq3j26idkeiqu417mko3lp9i3r9erm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyAW1DzvD04bftmLSYf8H0G3U1XnVOSfjTo"
+          "current_key": "AIzaSyCCKZ2ip8kqQ1WnLxdalgf9RN3L7ir9hag"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "307414611875-4tdce0l7rpcce6hqf602q65au9tcjr8s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

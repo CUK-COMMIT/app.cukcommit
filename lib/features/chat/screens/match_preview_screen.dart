@@ -3,8 +3,11 @@
 
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:cuk_commit/core/widgets/custom_button.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
+import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:provider/provider.dart';
@@ -16,8 +19,21 @@ class MatchPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final matchingProvider = context.read<MatchingProvider>();
+    matchingProvider.removeMatch(match.id);
+    
     final size = MediaQuery.of(context).size;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final myImage = context.read<ProfileProvider>().userPhotos != null && context.read<ProfileProvider>().userPhotos!.isNotEmpty
+      ? context.read<ProfileProvider>().userPhotos!.first.url
+      : null;
+
+    final primaryPhoto = myImage != null
+        ? SupabaseStorageService.publicUrl(myImage)
+        : null;
+
+    final matchImage = match.images.isNotEmpty ? match.images.first : null;
+
 
     return Scaffold(
       body: Container(
@@ -113,66 +129,36 @@ class MatchPreviewScreen extends StatelessWidget {
 
                                 //profile images
                                 Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                        Hero(
-                                            tag: 'user-profile', 
-                                            child: Container(
-                                                width: size.width * 0.35,
-                                                height: size.width * 0.35,
-                                                decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(
-                                                        color: Colors.white,
-                                                        width: 3,
-                                                    ),
-                                                    boxShadow: [
-                                                        BoxShadow(
-                                                            color: AppColors.primary.withValues(alpha: 0.1),
-                                                            blurRadius: 15,
-                                                            spreadRadius: 5,
-                                                        ),
-                                                    ],
-                                                    image: DecorationImage(
-                                                        image: AssetImage(
-                                                            'assets/images/user52.jpg'
-                                                        ),
-                                                        fit: BoxFit.cover,
-                                                    ),
-                                                ),
-                                            ),
-                                        ),
-                                        const SizedBox(width: 20),
-                                        // Match image
-                                        Hero(
-                                            tag: 'match-${match.id}',
-                                            child: Container(
-                                                width: size.width * 0.35,
-                                                height: size.width * 0.35,
-                                                decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(
-                                                        color: Colors.white,
-                                                        width: 3,
-                                                    ),
-                                                    boxShadow: [
-                                                        BoxShadow(
-                                                            color: AppColors.primary.withValues(alpha: 0.1),
-                                                            blurRadius: 15,
-                                                            spreadRadius: 5,
-                                                        ),
-                                                    ],
-                                                    image: DecorationImage(
-                                                        image: AssetImage(
-                                                           match.images[0]
-                                                        ),
-                                                        fit: BoxFit.cover,
-                                                    ),
-                                                ),
-                                            ),
-                                        ),
-                                    ],
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Hero(
+                                      tag: 'me-${match.id}',
+                                      child: CircleAvatar(
+                                        radius: size.width * 0.175,
+                                        backgroundColor: Colors.grey.shade300,
+                                        backgroundImage: primaryPhoto != null ? NetworkImage(primaryPhoto) : null,
+                                        child: primaryPhoto == null
+                                            ? const Icon(Icons.person, size: 40)
+                                            : null,
+                                      ),
+                                    ),
+
+                                    const SizedBox(width: 20),
+
+                                    Hero(
+                                      tag: 'match-${match.id}',
+                                      child: CircleAvatar(
+                                        radius: size.width * 0.175,
+                                        backgroundColor: Colors.grey.shade300,
+                                        backgroundImage: matchImage != null ? NetworkImage(matchImage) : null,
+                                        child: matchImage == null
+                                            ? const Icon(Icons.person, size: 40)
+                                            : null,
+                                      ),
+                                    ),
+                                  ],
                                 ),
+
 
                                 // Heart icon in the middle
                                 Positioned(

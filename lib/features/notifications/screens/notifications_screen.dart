@@ -1,6 +1,7 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
-import 'package:cuk_commit/features/chat/models/chat_room.dart';
+// import 'package:cuk_commit/features/chat/models/chat_room.dart';
+import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/notifications/models/notification_model.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
@@ -238,76 +239,48 @@ class NotificationsScreen extends StatelessWidget {
     );
   }
 
-  void _handleNotification(
-    BuildContext context,
-    NotificationModel notification,
-  ) async {
-    final provider = Provider.of<NotificationProvider>(context, listen: false);
+  void _handleNotification(BuildContext context, NotificationModel n) async {
+    final provider = context.read<NotificationProvider>();
 
-    // show loading indicator
-    showDialog(
-      context: context,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
+    if (!n.isRead) provider.markAsRead(n.id);
 
-    // handle notification
-    try {
-      // check notification type
-      switch (notification.type) {
-        case NotificationType.match:
-          // get match data and navigate to match screen
-          final matchData = await provider.getMatchForNotification(
-            notification.id,
-          );
-          if (context.mounted) {
-            Navigator.pop(context);
-            if (matchData != null) {
-            } else {
-              // fallback if match could not be found
-              Navigator.pushNamed(context, RouteNames.discover);
-            }
-          }
-          break;
-        case NotificationType.like:
-          // nfor likes, navigate to discover screen
+    switch (n.type) {
 
-          if (context.mounted) {
-            Navigator.pop(context); // remove loading dialog
-            Navigator.pushNamed(context, RouteNames.discover);
-          }
-          break;
-        case NotificationType.message:
-          // Get chat room data and navigate to chat
-          final ChatRoom = await provider.getChatRoomForNotification(
-            notification.id,
-          );
-          if (context.mounted) {
-            Navigator.pop(context); // remove loading dialog
-            if (ChatRoom != null) {
-              // navigate to caht page
-            } else {
-              // fallback if chat room could not be found
-              Navigator.pushNamed(context, RouteNames.messages);
-            }
-          }
-          break;
-        case NotificationType.system:
-          if (context.mounted) {
-            Navigator.pop(context); // remove loading dialog
-            _showSystemNotification(context, notification);
-          }
-          break;
-      }
-    } catch (e) {
-      // show error message
-      if (context.mounted) {
-        Navigator.pop(context); // remove loading dialog
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+      case NotificationType.match:
+        final userId = n.targetUserId; // REQUIRED FIELD
+        if (userId == null) return;
+
+        final match = await context.read<MatchingProvider>().fetchProfileById(userId);
+        if (!context.mounted) return;
+
+        Navigator.pushNamed(
+          context,
+          RouteNames.matchDetails,
+          arguments: match,
         );
-      }
+        break;
+
+      case NotificationType.like:
+        Navigator.pushNamed(context, RouteNames.discover);
+        break;
+
+      case NotificationType.message:
+        final roomId = n.roomId; // REQUIRED FIELD
+        if (roomId == null) return;
+
+        Navigator.pushNamed(
+          context,
+          RouteNames.chat,
+          arguments: roomId,
+        );
+        break;
+
+      case NotificationType.system:
+        _showSystemNotification(context, n);
+        break;
     }
   }
+
 
   void _showSystemNotification(
     BuildContext context,
@@ -382,7 +355,7 @@ class NotificationsScreen extends StatelessWidget {
     if (notification.image != null) {
       return CircleAvatar(
         radius: 24,
-        backgroundImage: AssetImage(notification.image!),
+        backgroundImage: NetworkImage(notification.image!),
         backgroundColor: isDarkMode
             ? Colors.grey.shade800
             : Colors.grey.shade200,

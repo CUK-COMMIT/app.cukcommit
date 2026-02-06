@@ -1,6 +1,8 @@
+import 'package:cuk_commit/core/utils/network_safe.dart';
 import '../repositories/icebreaker_repository.dart';
 import 'package:flutter/material.dart';
 import '../models/icebreaker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class IcebreakerProvider with ChangeNotifier {
   final IcebreakerRepository _repository;
@@ -10,18 +12,19 @@ class IcebreakerProvider with ChangeNotifier {
   Map<String, List<IcebreakerAnswer>> _matchAnswers = {};
   bool _isLoading = false;
   String? _error;
+  final _supabase = Supabase.instance.client;
 
-  IcebreakerProvider({required IcebreakerRepository repository}) 
-    : _repository = repository {
+  IcebreakerProvider({required IcebreakerRepository repository})
+      : _repository = repository {
     _loadIcebreakers();
   }
 
-  // Getters
   List<Icebreaker> get icebreakers => _icebreakers;
   Map<String, List<IcebreakerAnswer>> get userAnswers => _userAnswers;
-  // Map<String, List<IcebreakerAnswer>> get matchAnswers => _matchAnswers;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  /* ================= LOAD ================= */
 
   Future<void> _loadIcebreakers() async {
     _isLoading = true;
@@ -29,48 +32,102 @@ class IcebreakerProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _icebreakers = await _repository.getIcebreakers();
-      _userAnswers = await _repository.getUserAnswers();
+      final uid = _supabase.auth.currentUser!.id;
+
+      final iceRes = await safeApi(() async => await _supabase
+          .from('icebreakers')
+          .select()
+          .order('created_at')) ?? [];
+
+      _icebreakers =
+          iceRes.map<Icebreaker>((e) => Icebreaker.fromMap(e)).toList();
+
+      final ansRes = await safeApi(() async => await _supabase
+          .from('icebreaker_answers')
+          .select()
+          .eq('user_id', uid)) ?? [];
+
+      final grouped = <String, List<IcebreakerAnswer>>{};
+      for (final a in ansRes) {
+        final ans = IcebreakerAnswer.fromMap(a);
+        grouped.putIfAbsent(ans.icebreakerId, () => []);
+        grouped[ans.icebreakerId]!.add(ans);
+      } 
+
+      _userAnswers = grouped;
     } catch (e) {
       _error = e.toString();
+      print("IcebreakerProvider: _loadIcebreakers error: $_error");
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<void> saveAnswer(
+  /* ================= SAVE ANSWER ================= */
+
+  Future<void> saveAnswer(  
     String icebreakerId,
     String answer, {
     bool isPublic = true,
   }) async {
     try {
-      await _repository.saveAnswers(icebreakerId, answer, isPublic: isPublic);
+      final uid = _supabase.auth.currentUser!.id;
 
-      // update local state
-      if (_userAnswers.containsKey(icebreakerId)) {
-        _userAnswers[icebreakerId]!.add(
-          IcebreakerAnswer(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            icebreakerId: icebreakerId,
-            answer: answer,
-            userId: "current_user",
-            isPublic: isPublic,
-            createdAt: DateTime.now(),
-          ),
-        );
-      } else {
-        _userAnswers[icebreakerId] = [
-          IcebreakerAnswer(
-            id: DateTime.now().millisecondsSinceEpoch.toString(),
-            icebreakerId: icebreakerId,
-            answer: answer,
-            userId: "current_user",
-            isPublic: isPublic,
-            createdAt: DateTime.now(),
-          ),
-        ];
+      await safeApi(() async => await _supabase
+          .from('icebreaker_answers')
+          .insert({
+            'icebreaker_id': icebreakerId,
+            'user_id': uid,
+            'answer': answer,
+            'is_public': isPublic,
+          }));
+
+      // Always reload DB (source of truth)
+      await _loadIcebreakers();
+    } catch (e) {
+      _error = e.toString();
+      print("IcebreakerProvider: saveAnswer error: $_error");
+      notifyListeners();
+    }
+  }
+
+  /* ================= FILTER HELPERS ================= */
+
+  List<Icebreaker> getUnansweredIcebreakers() {
+    return _icebreakers
+        .where((icebreaker) =>
+            !_userAnswers.containsKey(icebreaker.id) ||
+            _userAnswers[icebreaker.id]!.isEmpty)
+        .toList();
+  }
+
+  List<Icebreaker> getAnsweredIcebreakers() {
+    return _icebreakers
+        .where((icebreaker) =>
+            _userAnswers.containsKey(icebreaker.id) &&
+            _userAnswers[icebreaker.id]!.isNotEmpty)
+        .toList();
+  }
+
+  /* ================= MATCH ANSWERS ================= */
+
+  Future<void> loadMatchAnswers(String matchId) async {
+    try {
+      final res = await safeApi(() async => await _supabase
+          .from('icebreaker_answers')
+          .select()
+          .eq('user_id', matchId)
+          .eq('is_public', true)) ?? [];
+
+      final grouped = <String, List<IcebreakerAnswer>>{};
+      for (final a in res) {
+        final ans = IcebreakerAnswer.fromMap(a);
+        grouped.putIfAbsent(ans.icebreakerId, () => []);
+        grouped[ans.icebreakerId]!.add(ans);
       }
+
+      _matchAnswers = grouped;
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -78,60 +135,34 @@ class IcebreakerProvider with ChangeNotifier {
     }
   }
 
-  
-
-  List<Icebreaker> getUnansweredIcebreakers() {
-    return _icebreakers.where((icebreaker) => 
-    !_userAnswers.containsKey(icebreaker.id) ||
-    _userAnswers[icebreaker.id]!.isEmpty
-    ).toList();
-  } 
-
-  List<Icebreaker> getAnsweredIcebreakers() {
-    return _icebreakers.where((icebreaker) => 
-    _userAnswers.containsKey(icebreaker.id) &&
-    _userAnswers[icebreaker.id]!.isNotEmpty
-    ).toList();
-  }
-
-  Future<void> loadMatchAnswers(String matchId) async {
-    try{
-      final answers = await _repository.getMatchAnswers(matchId);
-
-      // group answers by icebreaker id
-      final groupedAnswers = <String, List<IcebreakerAnswer>>{};
-      for (var answer in answers) {
-        if (!groupedAnswers.containsKey(answer.icebreakerId)) {
-          groupedAnswers[answer.icebreakerId] = [answer];
-        }
-        groupedAnswers[answer.icebreakerId]!.add(answer);
-      }
-      _matchAnswers = groupedAnswers;
-      notifyListeners();
-    }catch(e){
-      _error = e.toString();
-      notifyListeners();
-    }
-
-  }
-
   List<IcebreakerAnswer> getMatchAnswersForIcebreaker(String icebreakerId) {
     return _matchAnswers[icebreakerId] ?? [];
   }
 
+  /* ================= SUGGESTED ================= */
 
   Future<Icebreaker?> getSuggestedIcebreaker(String matchId) async {
-    try{
-      final icebreaker = await _repository.getSuggestedIcebreaker(matchId);
-      return icebreaker;
-    }catch(e){
+    try {
+      final uid = _supabase.auth.currentUser!.id;
+
+      final res = await safeApi(() async => await _supabase.rpc(
+            'get_random_icebreaker',
+            params: {'uid': uid, 'mid': matchId},
+          ));
+
+      if (res == null || res.isEmpty) return null;
+
+      return Icebreaker.fromMap(res.first);
+    } catch (e) {
       _error = e.toString();
       notifyListeners();
       return null;
     }
   }
 
-  void clearError(){
+  /* ================= UTIL ================= */
+
+  void clearError() {
     _error = null;
     notifyListeners();
   }

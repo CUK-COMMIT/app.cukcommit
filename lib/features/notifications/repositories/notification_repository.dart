@@ -1,146 +1,57 @@
-import 'dart:async';
-import 'package:cuk_commit/features/chat/models/chat_message.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
+import '../models/notification_model.dart';
 import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 
-import '../models/notification_model.dart';
-
 class NotificationRepository {
-  // Simulate a database or API with a list of notifications
-  final List<NotificationModel> _notifications = [
-    NotificationModel(
-      id: '1',
-      type: NotificationType.match,
-      title: 'Match Found',
-      message: 'You have a new match with Jane Doe',
-      image: "assets/images/user11.jpg",
-      time: "2 minutes ago",
-    ),
-    NotificationModel(
-      id: '2',
-      type: NotificationType.message,
-      title: 'New Message',
-      message: 'You have a new message from Jane Doe',
-      image: "assets/images/user21.jpg",
-      time: "1 hour ago",
-    ),
-    NotificationModel(
-      id: '3',
-      type: NotificationType.system,
-      title: 'Chat Reminder',
-      message: 'You have a new chat reminder',
-      image: "assets/images/user31.jpg",
-      time: "3 days ago",
-    ),
-  ];
+  final _client = Supabase.instance.client;
 
-  // Get all notifications
   Future<List<NotificationModel>> getNotifications() async {
-    await Future.delayed(const Duration(milliseconds: 2));
-    return _notifications;
+    final user = _client.auth.currentUser!;
+    final res = await safeApi(() async => await _client
+        .from('notifications')
+        .select()
+        .eq('user_id', user.id)
+        .order('created_at', ascending: false)) ?? [];
+
+    return res.map<NotificationModel>((e) => NotificationModel.fromMap(e)).toList();
   }
 
-  // Mark a notification as read
-  Future<void> markNotificationAsRead(String notificationId) async {
-    await Future.delayed(const Duration(milliseconds: 2));
-    final index = _notifications.indexWhere((n) => n.id == notificationId);
-    if (index != -1) {
-      _notifications[index].isRead = true;
-    }
+  Future<void> markNotificationAsRead(String id) async {
+    await safeApi(() async =>
+        await _client.from('notifications').upsert({'is_read': true}).eq('id', id));
   }
 
-  // Mark all notifications as read
   Future<void> markAllNotificationsAsRead() async {
-    await Future.delayed(const Duration(milliseconds: 2));
-    _notifications.forEach((notification) => notification.isRead = true);
+    final user = _client.auth.currentUser!;
+    await safeApi(() async => await _client
+        .from('notifications')
+        .upsert({'is_read': true})
+        .eq('user_id', user.id));
   }
 
-  // Delete a notification
-  Future<void> deleteNotification(String notificationId) async {
-    await Future.delayed(const Duration(milliseconds: 2));
-    _notifications.removeWhere(
-      (notification) => notification.id == notificationId,
-    );
+  Future<void> deleteNotification(String id) async {
+    await safeApi(() async =>
+        await _client.from('notifications').delete().eq('id', id));
   }
 
-  // Delete all notifications
-  Future<void> deleteAllNotifications() async {
-    await Future.delayed(const Duration(milliseconds: 2));
-    _notifications.clear();
+  Future<MatchResult?> getMatchByUserId(String id) async {
+    final res = await safeApi(() async => await _client
+        .from('profiles')
+        .select('*, profile_photos(url), profile_interests(interest)')
+        .eq('id', id)
+        .maybeSingle());
+
+    if (res == null) return null;
+    return MatchResult.fromSupabase(res);
   }
 
-  // Add a new notification (for testing)
-  Future<void> addNotification(NotificationModel notification) async {
-    await Future.delayed(const Duration(milliseconds: 2));
+  Future<ChatRoom?> getChatRoomById(String roomId) async {
+    final res = await safeApi(() async =>
+        await _client.from('chat_rooms').select().eq('id', roomId).maybeSingle());
 
-    _notifications.insert(0, notification);
-  }
-
-  // Get match data for a match notification
-  Future<MatchResult> getMatchDataForNotification(String notificationId) async {
-    // In production, fetch from backend
-    // For now, return a mock match
-    await Future.delayed(const Duration(milliseconds: 2));
-
-    // Find the notification
-    final notification = _notifications.firstWhere(
-      (n) => n.id == notificationId && n.type == NotificationType.match,
-      orElse: () => throw Exception('Match notification not found'),
-    );
-
-    // Extract name from notification message
-    final name = notification.message.split(' ')[2].replaceAll("!", "");
-
-    // Return match data
-    return MatchResult(
-      id: 'match-${notification.id}',
-      rollNo: "23UMATH002",
-      gender: 'Male', // remove gender and roll no from notification
-      name: name,
-      bio: "You are what my heart desires!",
-      images: ['assets/images/user11.jpg'],
-      interests: ["Music", "Movies", "Books", "Travel", "Food", "Gaming"],
-      isOnline: true,
-      department: "Mathematics",
-      program: "UG",
-      year: '3',
-    );
-  }
-
-  // Get chat room for a message notification
-  Future<ChatRoom> getChatRoomForNotification(String notificationId) async {
-    // In production, fetch thid from backend
-    // for now, return a mock chat room
-    await Future.delayed(const Duration(milliseconds: 2));
-
-    // Find the notification
-    final notification = _notifications.firstWhere(
-      (n) => n.id == notificationId && n.type == NotificationType.message,
-      orElse: () => throw Exception('Message notification not found'),
-    );
-
-    // Extract name from notification message
-    final name = notification.message.split(' ')[0];
-
-    // Return chat room
-    return ChatRoom(
-      id: 'chat-${notification.id}',
-      userId: 'user-${notification.id}',
-      matchId: 'match-${notification.id}',
-      matchName: name,
-      matchImage: notification.image ?? 'assets/images/user11.jpg',
-      isMatchOnline: true,
-      createdAt: DateTime.now().subtract(const Duration(days: 7)),
-      lastActivity: DateTime.now().subtract(const Duration(hours: 3)),
-      lastMessage: ChatMessage(
-        id: 'message-${notification.id}',
-        senderId: 'user-${notification.id}',
-        receiverId: 'match-${notification.id}',
-        content: 'Hello, how are you?',
-        timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-        isRead: false,
-      ),
-      unreadCount: 1,
-    );
+    if (res == null) return null;
+    return ChatRoom.fromMap(res);
   }
 }

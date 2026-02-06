@@ -4,7 +4,6 @@ import '../models/profile_photo.dart';
 import '../repositories/profile_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-
 class ProfileProvider extends ChangeNotifier {
   final ProfileRepository _repository;
 
@@ -31,8 +30,58 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _profile = await _repository.getProfileDetails("current_user");
-      _photos = await _repository.getUserPhotos("current_user");
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) {
+        throw Exception('No user logged in');
+      }
+
+      // 1. Optimistic Cache Load
+      try {
+        final cachedProfile = await _repository.getProfileFromCache(user.id);
+        final cachedPhotos = await _repository.getPhotosFromCache(user.id);
+
+        if (cachedProfile != null) {
+          _profile = cachedProfile;
+        }
+        if (cachedPhotos.isNotEmpty) {
+          _photos = cachedPhotos;
+        }
+
+        if (cachedProfile != null || cachedPhotos.isNotEmpty) {
+          notifyListeners();
+        }
+      } catch (e) {
+        debugPrint('Cache load error: $e');
+      }
+
+      // 2. Network Fetch (rebuilds cache)
+      try {
+        final freshProfile = await _repository.getProfileDetails(user.id);
+        final freshPhotos = await _repository.getUserPhotos(user.id);
+
+        _profile = freshProfile;
+        _photos = freshPhotos;
+
+        // Save fresh data to cache
+        await _repository.saveProfileToCache(freshProfile);
+        await _repository.savePhotosToCache(user.id, freshPhotos);
+      } catch (networkError) {
+        debugPrint('Network error loading profile: $networkError');
+        // If we have no profile (cache failed or empty) and network failed, set error
+        if (_profile == null) {
+          final errStr = networkError.toString();
+          if (errStr.contains('SocketException') ||
+              errStr.contains('ClientException')) {
+            _error = 'No internet connection available';
+            return;
+          }
+          rethrow;
+        }
+        // If we have profile (from cache), keep showing it.
+        // Maybe update userPhotos if possible? (Photos aren't cached yet, but user asked for "profile info")
+      }
+
+      print(_photos?.firstOrNull?.url);
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -52,42 +101,49 @@ class ProfileProvider extends ChangeNotifier {
       await _repository.updateProfile(details);
       _profile = details;
 
+      // Update cache on successful edit
+      await _repository.saveProfileToCache(details);
+
       // Only regenerate if matching fields changed
       if (oldProfile != null &&
           (oldProfile.bio != details.bio ||
-          oldProfile.program != details.program ||
-          oldProfile.year != details.year ||
-          oldProfile.relationshipGoal != details.relationshipGoal)) {
+              oldProfile.program != details.program ||
+              oldProfile.year != details.year ||
+              oldProfile.relationshipGoal != details.relationshipGoal)) {
         await _regenerateEmbedding();
       }
-
     } catch (e) {
-      _error = e.toString();
+      // Check for common network error patterns (SocketException, etc.) or just general catch
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('Network') ||
+          e.toString().contains("Exception")) {
+        _error = "No net connection try again later";
+      } else {
+        _error = e.toString();
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-
   Future<void> _regenerateEmbedding() async {
-  final user = Supabase.instance.client.auth.currentUser;
-  if (user == null) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
 
-  try {
-    final res = await Supabase.instance.client.functions.invoke(
-      'generateEmbedding',
-      body: {'user_id': user.id},
-    );
+    try {
+      final res = await Supabase.instance.client.functions.invoke(
+        'generateEmbedding',
+        body: {'user_id': user.id},
+      );
 
-    if (res.status != 200) {
-      debugPrint("Embedding update failed: ${res.data}");
+      if (res.status != 200) {
+        debugPrint("Embedding update failed: ${res.data}");
+      }
+    } catch (e) {
+      debugPrint("Embedding exception: $e");
     }
-  } catch (e) {
-    debugPrint("Embedding exception: $e");
   }
-}
-
 
   Future<void> updateProfilePhoto(List<ProfilePhoto> updatedPhotos) async {
     _isLoading = true;
@@ -95,9 +151,21 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) throw Exception('No user logged in');
+
       await _repository.updatePhotos(updatedPhotos);
+
+      _photos = updatedPhotos;
+      // Update cache
+      await _repository.savePhotosToCache(user.id, updatedPhotos);
     } catch (e) {
-      _error = e.toString();
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('Network')) {
+        _error = "No net connection try again later";
+      } else {
+        _error = e.toString();
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -122,9 +190,17 @@ class ProfileProvider extends ChangeNotifier {
           }
         });
         _profile = _profile!.copyWith(preferences: boolPreferences);
+
+        // Save to cache
+        await _repository.saveProfileToCache(_profile!);
       }
     } catch (e) {
-      _error = e.toString();
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('Network')) {
+        _error = "No net connection try again later";
+      } else {
+        _error = e.toString();
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -138,7 +214,7 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _repository.upgardeToPremium();
+      await _repository.upgradeToPremium();
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -160,5 +236,9 @@ class ProfileProvider extends ChangeNotifier {
   Future<void> refreshProfile() async {
     await _loadUserProfile();
     // notifyListeners();
+  }
+
+  Future<void> updateLastSeen() async {
+    await _repository.updateLastSeen();
   }
 }

@@ -57,17 +57,17 @@ class ChatMessage {
 
   Map<String, dynamic> toMap() {
     return {
-      'id' : id,
-      'senderId' : senderId,
-      'receiverId' : receiverId,
-      'content' : content,
-      'messageType' : MessageType.typeToString(messageType),
-      'timestamp' : timestamp.millisecondsSinceEpoch,
-      'isRead' : isRead,
-      'mediaUrl' : mediaUrl,
-      'replyToId' : replyToId,
-      'replyToContent' : replyToContent,
-      'replyToSenderId' : replyToSenderId,
+      'id': id,
+      'senderId': senderId,
+      'receiverId': receiverId,
+      'content': content,
+      'messageType': MessageType.typeToString(messageType),
+      'timestamp': timestamp.millisecondsSinceEpoch,
+      'isRead': isRead,
+      'mediaUrl': mediaUrl,
+      'reply_to_id': replyToId,
+      'reply_to_content': replyToContent,
+      'reply_to_sender_id': replyToSenderId,
     };
   }
 
@@ -80,12 +80,12 @@ class ChatMessage {
       timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp']),
       isRead: map['isRead'] ?? false,
       mediaUrl: map['mediaUrl'],
-      messageType: map['messageType'] != null 
-        ? MessageType.fromString(map['messageType'])
-        : MessageType.text,
-      replyToId: map['replyToId'],
-      replyToContent: map['replyToContent'],
-      replyToSenderId: map['replyToSenderId'],
+      messageType: map['messageType'] != null
+          ? MessageType.fromString(map['messageType'])
+          : MessageType.text,
+      replyToId: map['reply_to_id'],
+      replyToContent: map['reply_to_content'],
+      replyToSenderId: map['reply_to_sender_id'],
     );
   }
 }

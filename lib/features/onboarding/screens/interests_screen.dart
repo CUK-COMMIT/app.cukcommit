@@ -6,10 +6,38 @@ import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/features/onboarding/providers/onboarding_provider.dart';
 import 'package:provider/provider.dart';
 
-class InterestsScreen extends StatelessWidget {
+class InterestsScreen extends StatefulWidget {
   final bool fromSettings;
 
   const InterestsScreen({super.key, this.fromSettings = false});
+
+  @override
+  State<InterestsScreen> createState() => _InterestsScreenState();
+}
+
+class _InterestsScreenState extends State<InterestsScreen> {
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Load interests from database if opened from settings
+    if (widget.fromSettings) {
+      _loadInterests();
+    }
+  }
+
+  Future<void> _loadInterests() async {
+    setState(() => _isLoading = true);
+
+    final provider = context.read<OnboardingProvider>();
+    await provider.loadInterestsFromDb();
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
 
   static const List<String> interestsList = [
     "Music",
@@ -85,56 +113,66 @@ class InterestsScreen extends StatelessWidget {
                 const SizedBox(height: 18),
 
                 Expanded(
-                  child: GridView.builder(
-                    itemCount: interestsList.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 2.7,
-                        ),
-                    itemBuilder: (context, index) {
-                      final interest = interestsList[index];
-                      final selected = provider.interests.contains(interest);
-
-                      return GestureDetector(
-                        onTap: () => provider.toggleInterest(interest),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.primary.withOpacity(0.85)
-                                : (isDarkMode
-                                      ? Colors.grey.shade900.withOpacity(0.35)
-                                      : Colors.grey.shade100),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.primary
-                                  : (isDarkMode
-                                        ? Colors.grey.shade700
-                                        : Colors.grey.shade300),
-                              width: 1.2,
-                            ),
+                  child: _isLoading
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
                           ),
-                          child: Center(
-                            child: Text(
-                              interest,
-                              style: TextStyle(
-                                color: selected
-                                    ? Colors.white
-                                    : (isDarkMode
-                                          ? Colors.grey.shade200
-                                          : Colors.grey.shade800),
-                                fontWeight: FontWeight.w600,
+                        )
+                      : GridView.builder(
+                          itemCount: interestsList.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 2.7,
                               ),
-                            ),
-                          ),
+                          itemBuilder: (context, index) {
+                            final interest = interestsList[index];
+                            final selected = provider.interests.contains(
+                              interest,
+                            );
+
+                            return GestureDetector(
+                              onTap: () => provider.toggleInterest(interest),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? AppColors.primary.withOpacity(0.85)
+                                      : (isDarkMode
+                                            ? Colors.grey.shade900.withOpacity(
+                                                0.35,
+                                              )
+                                            : Colors.grey.shade100),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: selected
+                                        ? AppColors.primary
+                                        : (isDarkMode
+                                              ? Colors.grey.shade700
+                                              : Colors.grey.shade300),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    interest,
+                                    style: TextStyle(
+                                      color: selected
+                                          ? Colors.white
+                                          : (isDarkMode
+                                                ? Colors.grey.shade200
+                                                : Colors.grey.shade800),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
 
                 const SizedBox(height: 16),
@@ -150,7 +188,7 @@ class InterestsScreen extends StatelessWidget {
                               if (!context.mounted) return;
 
                               // Navigate back to settings if opened from settings
-                              if (fromSettings) {
+                              if (widget.fromSettings) {
                                 Navigator.pop(context);
                               } else {
                                 Navigator.pushNamedAndRemoveUntil(

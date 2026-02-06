@@ -1,146 +1,90 @@
-import 'package:flutter/widgets.dart';
-
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/icebreaker.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
 
 class IcebreakerRepository {
-  // This will be replaced with supabase later
+  final _supabase = Supabase.instance.client;
+
+  // ================= ICEBREAKERS =================
   Future<List<Icebreaker>> getIcebreakers() async {
-    // Simulate network delay
-    await Future.delayed(const Duration(milliseconds: 300));
+    final res = await safeApi(
+      () => _supabase.from('icebreakers').select().order('difficulty'),
+    );
 
-    //mock data -- will be relaced with supabase later
-    return [
-      Icebreaker(
-        id: "1",
-        question: "What is your favorite food?",
-        tags: ["food", "favorite"],
-        category: "Personal",
-        isPersonal: true,
-        difficulty: 2,
-      ),
-      Icebreaker(
-        id: "2",
-        question: "What is your favorite movie?",
-        tags: ["movie", "favorite"],
-        category: "Entertainment",
-        isPersonal: true,
-        difficulty: 2,
-      ),
-      Icebreaker(
-        id: "3",
-        question: "What is your favorite color?",
-        tags: ["color", "favorite"],
-        category: "Personal",
-        isPersonal: true,
-        difficulty: 2,
-      ),
-    ];
+    if (res == null) return [];
+
+    return (res as List).map((e) => Icebreaker.fromMap(e)).toList();
   }
 
-  // This will be replaced with supabase later
-  Future<Map<String, List<IcebreakerAnswer>>> getUserAnswers(
-    {String? userId}
-  ) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+  // ================= USER ANSWERS =================
+  Future<Map<String, List<IcebreakerAnswer>>> getUserAnswers({
+    String? userId,
+  }) async {
+    final uid = userId ?? _supabase.auth.currentUser!.id;
 
-    //mock data -- will be relaced with supabase later
-    final currentUserId = userId ?? "current_user";
+    final res = await safeApi(
+      () => _supabase.from('icebreaker_answers').select().eq('user_id', uid),
+    );
 
-    return {
-      '1': [
-        IcebreakerAnswer(
-          id: "1",
-          icebreakerId: "1",
-          userId: currentUserId,
-          answer: "I like pizza",
-          createdAt: DateTime(2025, 9, 19),
-        ),
-      ],
-      '2': [
-        IcebreakerAnswer(
-          id: "2",
-          icebreakerId: "2",
-          userId: currentUserId,
-          answer: "I like Godfather",
-          createdAt: DateTime(2025, 9, 19),
-        ),
-      ],
-      '3': [
-        IcebreakerAnswer(
-          id: "3",
-          icebreakerId: "3",
-          userId: currentUserId,
-          answer: "I like pink",
-          createdAt: DateTime(2025, 9, 19),
-        ),
-      ],
-    };
+    if (res == null) return {};
+
+    final Map<String, List<IcebreakerAnswer>> grouped = {};
+
+    for (final row in res) {
+      final ans = IcebreakerAnswer.fromMap(row);
+      grouped.putIfAbsent(ans.icebreakerId, () => []).add(ans);
+    }
+
+    return grouped;
   }
 
+  // ================= SAVE ANSWER =================
   Future<void> saveAnswers(
     String icebreakerId,
     String answer, {
     String? userId,
     bool isPublic = true,
   }) async {
-    //Simulate network delay
-    Future.delayed(const Duration(milliseconds: 300));
+    final uid = userId ?? _supabase.auth.currentUser!.id;
 
-    //save data to supabase
-    final currentUserId = userId ?? 'current_user';
+    await safeApi(
+      () => _supabase.from('icebreaker_answers').insert({
+        'icebreaker_id': icebreakerId,
+        'user_id': uid,
+        'answer': answer,
+        'is_public': isPublic,
+      }),
+    );
+  }
 
-    final newAnswer = IcebreakerAnswer(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      icebreakerId: icebreakerId,
-      userId: currentUserId,
-      answer: answer,
-      createdAt: DateTime.now(),
-      isPublic: isPublic,
+  // ================= MATCH ANSWERS =================
+  Future<List<IcebreakerAnswer>> getMatchAnswers(String matchId) async {
+    final res = await safeApi(
+      () => _supabase
+          .from('icebreaker_answers')
+          .select()
+          .eq('user_id', matchId)
+          .eq('is_public', true),
     );
 
-    //save to supabase
-    debugPrint('Saved Answers: ${newAnswer.toMap()}');
+    if (res == null) return [];
+
+    return (res as List).map((e) => IcebreakerAnswer.fromMap(e)).toList();
   }
 
-  Future<List<IcebreakerAnswer>> getMatchAnswers(String matchId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-
-    //mock data -- will be relaced with supabase later
-    return [
-      IcebreakerAnswer(
-        id: "1",
-        icebreakerId: "1",
-        userId: matchId,
-        answer: "I like pizza",
-        createdAt: DateTime(2025, 9, 19),
-      ),
-      IcebreakerAnswer(
-        id: "2",
-        icebreakerId: "2",
-        userId: matchId,
-        answer: "I like Godfather",
-        createdAt: DateTime(2025, 9, 19),
-      ),
-      IcebreakerAnswer(
-        id: "3",
-        icebreakerId: "3",
-        userId: matchId,
-        answer: "I like pink",
-        createdAt: DateTime(2025, 9, 19),
-      ),
-    ];
-  }
-
+  // ================= SMART SUGGESTION =================
   Future<Icebreaker?> getSuggestedIcebreaker(String matchId) async {
-    //This would use an algorithm to suggest an icebreaker based on;
-    // 1. Questions the match has already answered
-    // 2. Questions the user hasn't asked yet
-    // 3. Common interests
-    await Future.delayed(const Duration(milliseconds: 300));
+    final uid = _supabase.auth.currentUser!.id;
 
-    // for now, just return a random icebreaker
-    final icebreakers = await getIcebreakers();
-    icebreakers.shuffle();
-    return icebreakers.isNotEmpty ? icebreakers.first : null;
+    final res = await safeApi(
+      () => _supabase.rpc(
+        'get_random_icebreaker',
+        params: {'uid': uid, 'mid': matchId},
+      ),
+    );
+
+    if (res == null || res.isEmpty) return null;
+
+    return Icebreaker.fromMap(res.first);
   }
 }

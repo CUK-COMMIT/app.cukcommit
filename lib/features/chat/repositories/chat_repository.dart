@@ -1,243 +1,487 @@
+import 'dart:convert';
+import 'package:cuk_commit/core/enums/message_type.dart';
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/chat_message.dart';
 import '../models/chat_room.dart';
 
 class ChatRepository {
-  //this will be replaced with supabase later
+  final SupabaseClient _client = Supabase.instance.client;
+  static const String _messagesCacheKey = 'chat_messages_cache';
+
+  // ================= CHAT ROOMS =================
+
   Future<List<ChatRoom>> getChatRooms(String userId) async {
-    return [
-      ChatRoom(
-        id: '1',
-        matchName: 'Alisha',
-        userId: 'current_user',
-        createdAt: DateTime.now().subtract(const Duration(days: 3)),
-        matchId: '1',
-        matchImage: 'assets/images/user11.jpg',
-        isMatchOnline: true,
-        lastActivity: DateTime.now().subtract(const Duration(minutes: 2)),
-        lastMessage: ChatMessage(
-          id: 'm1',
-          content: 'Hey, how are you doing?',
-          timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
-          senderId: '1',
-          receiverId: 'current_user',
-          isRead: false,
-        ),
-        unreadCount: 2,
-      ),
-      ChatRoom(
-        id: '2',
-        matchName: 'Ayush',
-        userId: "current_user",
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-        matchId: '3',
-        matchImage: 'assets/images/user21.jpg',
-        isMatchOnline: true,
-        lastActivity: DateTime.now().subtract(const Duration(hours: 1)),
-        lastMessage: ChatMessage(
-          id: 'm2',
-          content:
-              'I would love spend a night with you, how about it? wanna go?',
-          timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-          senderId: '3',
-          receiverId: 'current_user',
-          isRead: true,
-        ),
-        unreadCount: 0,
-      ),
-      ChatRoom(
-        id: '3',
-        matchName: 'John',
-        userId: "current_user",
-        createdAt: DateTime.now().subtract(const Duration(days: 7)),
-        matchId: '4',
-        matchImage: 'assets/images/user31.jpg',
-        isMatchOnline: true,
-        lastActivity: DateTime.now().subtract(const Duration(hours: 3)),
-        lastMessage: ChatMessage(
-          id: 'm3',
-          content: 'So, friday night? At Wookings?',
-          timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-          senderId: '4',
-          receiverId: 'current_user',
-          isRead: true,
-        ),
-        unreadCount: 0,
-      ),
-    ];
+    final res = await safeApi(
+      () => Supabase.instance.client
+          .from('chat_rooms')
+          .select('''
+            id,
+            user_a,
+            user_b,
+            last_message_at,
+            user_a_profile:profiles!chat_rooms_user_a_fkey (
+              id,
+              name,
+              is_online,
+              last_seen_at,
+              profile_photos ( url, is_primary )
+            ),
+            user_b_profile:profiles!chat_rooms_user_b_fkey (
+              id,
+              name,
+              is_online,
+              last_seen_at,
+              profile_photos ( url, is_primary )
+            ),
+            messages (
+              content,
+              created_at,
+              sender_id,
+              is_read
+            )
+          ''')
+          .or('user_a.eq.$userId,user_b.eq.$userId')
+          .order('last_message_at', ascending: false),
+    );
+
+    if (res == null) return [];
+
+    return (res as List)
+        .map((room) {
+          final isUserA = room['user_a'] == userId;
+          final matchProfile = isUserA
+              ? room['user_b_profile']
+              : room['user_a_profile'];
+
+          if (matchProfile == null) return null;
+
+          final photos = matchProfile['profile_photos'] as List?;
+          final primaryPhoto = photos?.firstWhere(
+            (p) => p['is_primary'] == true,
+            orElse: () => photos.isNotEmpty ? photos.first : null,
+          );
+
+          String imageUrl = primaryPhoto?['url'] ?? '';
+          // Convert storage path to public URL if needed
+          if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
+            imageUrl = SupabaseStorageService.publicUrl(imageUrl);
+          }
+
+          // Get the latest message
+          var messages = room['messages'] as List?;
+          if (messages != null) {
+            messages.sort(
+              (a, b) => DateTime.parse(
+                a['created_at'],
+              ).compareTo(DateTime.parse(b['created_at'])),
+            );
+          }
+          final lastMsg = (messages != null && messages.isNotEmpty)
+              ? messages.last
+              : null;
+
+          // Check if user is online (within last 5 minutes)
+          bool isOnline = false;
+          if (matchProfile['last_seen_at'] != null) {
+            final lastSeen = DateTime.parse(
+              matchProfile['last_seen_at'],
+            ).toLocal();
+            final diff = DateTime.now().difference(lastSeen);
+            isOnline = diff.inMinutes.abs() < 5;
+          }
+
+          return ChatRoom(
+            id: room['id'],
+            userId: userId,
+            matchId: matchProfile['id'],
+            matchName: matchProfile['name'] ?? 'Match',
+            matchImage: imageUrl,
+            isMatchOnline: isOnline,
+            createdAt: DateTime.parse(room['last_message_at']),
+            lastActivity: lastMsg != null
+                ? DateTime.parse(lastMsg['created_at'])
+                : null,
+            lastMessage: lastMsg == null
+                ? null
+                : ChatMessage(
+                    id: '',
+                    content: lastMsg['content'] ?? '',
+                    timestamp: DateTime.parse(lastMsg['created_at']),
+                    senderId: lastMsg['sender_id'],
+                    receiverId: '',
+                    isRead: lastMsg['is_read'] ?? false,
+                  ),
+            unreadCount: (messages != null)
+                ? messages
+                      .where(
+                        (m) => m['sender_id'] != userId && m['is_read'] != true,
+                      )
+                      .length
+                : 0,
+          );
+        })
+        .whereType<ChatRoom>()
+        .toList();
+  }
+  // ================= MESSAGES =================
+
+  // ================= MESSAGE CACHE (OFFLINE LOAD) =================
+
+  Future<void> cacheMessages(String roomId, List<ChatMessage> messages) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cache = prefs.getString(_messagesCacheKey);
+    Map<String, dynamic> data = cache != null ? jsonDecode(cache) : {};
+
+    data[roomId] = messages.map((m) => m.toMap()).toList();
+    await prefs.setString(_messagesCacheKey, jsonEncode(data));
   }
 
-  Future<List<ChatMessage>> getChatMessages(String chatRoomId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  Future<List<ChatMessage>> getCachedMessages(String roomId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cache = prefs.getString(_messagesCacheKey);
+    if (cache == null) return [];
 
-    //mock data - will be replaced with supabase query
+    final data = jsonDecode(cache);
+    if (!data.containsKey(roomId)) return [];
 
-    if (chatRoomId == '1') {
-      return [
-        ChatMessage(
-          id: "m1",
-          senderId: "1",
-          receiverId: "current_user",
-          content: "Hey, how are you doing?",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
-          isRead: false,
-        ),
-        ChatMessage(
-          id: "m1-1",
-          senderId: "current_user",
-          receiverId: "1",
-          content: "I saw your profile and thought you were a great match",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-          isRead: true,
-        ),
-      ];
-    } else if (chatRoomId == '2') {
-      return [
-        ChatMessage(
-          id: "m2",
-          senderId: "2",
-          receiverId: "current_user",
-          content: "Hey, how are you doing?",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
-          isRead: false,
-        ),
-        ChatMessage(
-          id: "m2-1",
-          senderId: "current_user",
-          receiverId: "2",
-          content: "I saw your profile and thought you were a great match",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-          isRead: true,
-        ),
-        ChatMessage(
-          id: "m2-2",
-          senderId: "2",
-          receiverId: "current_user",
-          content:
-              "I would love spend a night with you, how about it? wanna go?",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-          isRead: true,
-        ),
-      ];
-    } else {
-      return [
-        ChatMessage(
-          id: "m3",
-          senderId: "3",
-          receiverId: "current_user",
-          content: "Hey, how are you doing?",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
-          isRead: false,
-        ),
-        ChatMessage(
-          id: "m3-1",
-          senderId: "current_user",
-          receiverId: "3",
-          content: "I saw your profile and thought you were a great match",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-          isRead: true,
-        ),
-        ChatMessage(
-          id: "m3-2",
-          senderId: "3",
-          receiverId: "current_user",
-          content:
-              "I would love spend a night with you, how about it? wanna go?",
-          timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-          isRead: true,
-        ),
-      ];
-    }
+    return (data[roomId] as List).map((m) => ChatMessage.fromMap(m)).toList();
   }
 
-  Future<void> sendMessage(ChatMessage message) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  Future<List<ChatMessage>> getChatMessages(String roomId) async {
+    final uid = _client.auth.currentUser!.id;
+    print('Repo: Fetching messages for room: $roomId, user: $uid');
 
-    //this is where you'll send the message to supabase
+    final res = await safeApi(
+      () => _client
+          .from('messages')
+          .select()
+          .eq('room_id', roomId)
+          .eq('deleted_for_everyone', false)
+          .not('deleted_for', 'cs', '{$uid}')
+          .order('created_at'),
+    );
+
+    if (res == null) return [];
+
+    print('Repo: Found ${(res as List).length} messages for room: $roomId');
+
+    return (res as List).map((m) {
+      return ChatMessage(
+        id: m['id'],
+        content: m['content'] ?? '',
+        mediaUrl: m['media_url'],
+        messageType: _parseType(m['message_type']),
+        replyToId: m['reply_to_id'],
+        replyToSenderId: m['reply_to_sender_id'],
+        replyToContent: m['reply_to_content'],
+        senderId: m['sender_id'],
+        receiverId: '',
+        timestamp: DateTime.parse(m['created_at']).toLocal(),
+        isRead: m['is_read'],
+      );
+    }).toList();
   }
 
-  Future<void> markMessagesAsRead(String chatRoomId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 300));
+  // ================= SEND TEXT =================
 
-    //this is where you'll mark the message as read in supabase
+  Future<void> sendMessage(ChatMessage msg, String roomId) async {
+    await safeApi(
+      () => Supabase.instance.client.from('messages').insert({
+        'room_id': roomId,
+        'sender_id': msg.senderId,
+        'content': msg.content,
+        'media_url': msg.mediaUrl,
+        'message_type': msg.messageType.name,
+        'reply_to_id': msg.replyToId,
+        'reply_to_sender_id': msg.replyToSenderId,
+        'reply_to_content': msg.replyToContent,
+      }),
+    );
+
+    await safeApi(
+      () => Supabase.instance.client
+          .from('chat_rooms')
+          .update({'last_message_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', roomId),
+    );
+
+    // markMessagesAsRead(roomId, msg.senderId);
+
+    // print("res: $res");
   }
 
-  Future<ChatRoom?> getChatRoomByMatchId(String userId, String matchId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  // ================= READ RECEIPTS =================
 
-    //this is where you'll get the chat room from supabase
-    //mock implementation
-    final rooms = await getChatRooms(userId);
-    return rooms.firstWhere(
-      (room) => room.matchId == matchId,
-      orElse: () => throw Exception('Chat room not found'),
+  Future<void> markMessagesAsRead(String roomId, String userId) async {
+    await safeApi(
+      () => _client
+          .from('messages')
+          .update({'is_read': true})
+          .eq('room_id', roomId)
+          .neq('sender_id', userId),
     );
   }
 
-  Future<ChatRoom> createChatRoom(ChatRoom chatRoom) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    //this is where you'll create the chat room in supabase
-    return chatRoom;
+  Future<void> markMatchAsMessaged(String userA, String userB) async {
+    await safeApi(
+      () => Supabase.instance.client
+          .from('matches')
+          .update({'is_messaged': true})
+          .or(
+            'and(user_a.eq.$userA,user_b.eq.$userB),and(user_a.eq.$userB,user_b.eq.$userA)',
+          ),
+    );
   }
 
-  Future<void> deleteChatRoom(String chatRoomId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  // ================= ROOM LOGIC =================
 
-    //this is where you'll delete the chat room in supabase
-    print("Chat room $chatRoomId deleted");
+  Future<ChatRoom?> getChatRoomByMatchId(String userId, String matchId) async {
+    final res = await safeApi(
+      () => _client
+          .from('chat_rooms')
+          .select()
+          .or(
+            'and(user_a.eq.$userId,user_b.eq.$matchId),and(user_a.eq.$matchId,user_b.eq.$userId)',
+          )
+          .maybeSingle(),
+    );
 
-    //in real implementation
-    //1. delete the chat room from the database
-    //2. update chat settings or hide the chat
-    //3. Potentially notify the other user or update thier chat view
+    if (res == null) return null;
+
+    return ChatRoom(
+      id: res['id'],
+      userId: userId,
+      matchId: matchId,
+      matchName: '',
+      matchImage: '',
+      isMatchOnline: false,
+      createdAt: DateTime.parse(res['last_message_at']).toLocal(),
+      lastActivity: DateTime.parse(res['last_message_at']).toLocal(),
+    );
   }
 
-  Future<void> blockUser(String userId, String blockedUserId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  Future<String> createRoomIfNotExists(String a, String b) async {
+    final existing = await getChatRoomByMatchId(a, b);
+    if (existing != null) return existing.id;
 
-    //this is where you'll block the user in supabase
-    print("User $userId blocked user $blockedUserId");
+    final res = await safeApi(
+      () => _client
+          .from('chat_rooms')
+          .insert({
+            'user_a': a,
+            'user_b': b,
+            'last_message_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .select('id')
+          .single(),
+    );
 
-    //in real implementation
-    //1. add the blocked user to the user's block list
-    //2. update chat settings or hide the chat
-    //3. Potentially notify the other user or update thier chat view
+    if (res == null) return '';
+    return res['id'];
   }
+
+  // ================= MODERATION =================
+
+  // Future<void> blockUser(
+  //   String userId,
+  //   String blockedUserId,
+  //   String? roomId,
+  // ) async {
+  //   await _client.from('blocks').insert({
+  //     'user_id': userId,
+  //     'blocked_user_id': blockedUserId,
+  //   });
+
+  //   print('roomId: $roomId');
+  //   if (roomId != null) {
+  //     await deleteAllMessages(roomId);
+  //     await deleteRoom(roomId);
+  //   }
+  // }
+
+  Future<void> blockUser(String blockedUserId, String roomId) async {
+    await safeApi(
+      () => _client.rpc(
+        'block_user_and_cleanup',
+        params: {'target_user': blockedUserId, 'rid': roomId},
+      ),
+    );
+  }
+
+  /// Delete message only for me
+  Future<void> deleteMessagesForMe(List<String> messageIds) async {
+    final uid = _client.auth.currentUser!.id;
+    print(
+      'Repo: deleteMessagesForMe called for ids: $messageIds for user: $uid',
+    );
+
+    try {
+      await safeApi(
+        () => _client.rpc(
+          'append_deleted_for',
+          params: {'message_ids': messageIds, 'uid': uid},
+        ),
+      );
+    } catch (e) {
+      print('Repo: Error in deleteMessagesForMe RPC: $e');
+      rethrow;
+    }
+  }
+
+  /// Unsend (delete for everyone) — only own messages
+  Future<void> unsendMessages(List<String> messageIds) async {
+    final uid = _client.auth.currentUser!.id;
+    print('Repo: unsendMessages called for ids: $messageIds for user: $uid');
+
+    await safeApi(
+      () => _client
+          .from('messages')
+          .update({'deleted_for_everyone': true})
+          .inFilter('id', messageIds)
+          .eq('sender_id', uid)
+          .select(),
+    );
+  }
+
+  // Future<void> deleteRoom(String roomId) async {
+  //   await _client.from('messages').delete().eq('room_id', roomId);
+  //   await _client.from('chat_rooms').delete().eq('id', roomId);
+  // }
+
+  // Future<void> reportUser(
+  //   String userId,
+  //   String reportedUserId,
+  //   String reason,
+  // ) async {
+  //   await _client.from('reports').insert({
+  //     'reporter_id': userId,
+  //     'reported_user_id': reportedUserId,
+  //     'reason': reason,
+  //   });
+  // }
 
   Future<void> reportUser(
-    String userId,
     String reportedUserId,
     String reason,
+    String roomId,
   ) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+    await safeApi(
+      () => _client.from('reports').insert({
+        'reported_user_id': reportedUserId,
+        'reason': reason,
+      }),
+    );
 
-    //this is where you'll report the user in supabase
-    print("User $userId reported user $reportedUserId for $reason");
-
-    //in real implementation
-    //1. create a report record in the database
-    //2. update chat settings or hide the chat
-    //3. Potentially notify the other user and admins
+    await safeApi(
+      () => _client.rpc(
+        'block_user_and_cleanup',
+        params: {'target_user': reportedUserId, 'rid': roomId},
+      ),
+    );
   }
 
-  Future<void> unblockUser(String userId, String blockedUserId) async {
-    //simulate network delay
-    await Future.delayed(const Duration(milliseconds: 800));
+  // ================= HELPERS =================
 
-    //this is where you'll unblock the user in supabase
-    print("User $userId unblocked user $blockedUserId");
+  MessageType _parseType(String? t) {
+    switch (t) {
+      case 'image':
+        return MessageType.image;
+      case 'video':
+        return MessageType.video;
+      // case 'audio':
+      //   return MessageType.audio;
+      default:
+        return MessageType.text;
+    }
+  }
 
-    //in real implementation
-    //1. remove the blocked user from the user's block list
-    //2. update chat settings or hide the chat
-    //3. Potentially notify the other user or update thier chat view
+  // ================= PENDING / OFFLINE MESSAGES =================
+  static const String _pendingMessagesKey = 'pending_messages_queue';
+
+  Future<void> savePendingMessage(ChatMessage msg, String roomId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<String> list = prefs.getStringList(_pendingMessagesKey) ?? [];
+
+      final Map<String, dynamic> data = {
+        'roomId': roomId,
+        'message': msg.toMap(),
+      };
+
+      list.add(jsonEncode(data));
+      await prefs.setStringList(_pendingMessagesKey, list);
+    } catch (e) {
+      print('Error saving pending message: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<String> list = prefs.getStringList(_pendingMessagesKey) ?? [];
+
+      return list.map((e) => jsonDecode(e) as Map<String, dynamic>).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> removePendingMessage(String msgId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<String> list = prefs.getStringList(_pendingMessagesKey) ?? [];
+
+      list.removeWhere((e) {
+        try {
+          final map = jsonDecode(e);
+          final msgMap = map['message'];
+          return msgMap['id'] == msgId;
+        } catch (_) {
+          return false;
+        }
+      });
+
+      await prefs.setStringList(_pendingMessagesKey, list);
+    } catch (e) {}
+  }
+
+  // ================= PENDING DELETES =================
+  static const String _pendingDeletesKey = 'pending_delete_queue';
+
+  Future<void> savePendingDelete(List<String> ids, bool unsend) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_pendingDeletesKey) ?? [];
+
+      list.add(jsonEncode({'ids': ids, 'unsend': unsend}));
+
+      await prefs.setStringList(_pendingDeletesKey, list);
+    } catch (e) {
+      print('Error saving pending delete: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingDeletes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_pendingDeletesKey) ?? [];
+      return list.map((e) => jsonDecode(e) as Map<String, dynamic>).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> removePendingDelete(Map<String, dynamic> item) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_pendingDeletesKey) ?? [];
+
+      final encoded = jsonEncode(item);
+      list.removeWhere((e) => e == encoded);
+      await prefs.setStringList(_pendingDeletesKey, list);
+    } catch (e) {}
   }
 }

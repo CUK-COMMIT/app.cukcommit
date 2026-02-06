@@ -54,7 +54,7 @@ class AppStrings {
   static const String everyone = "Everyone";
   static const String other = "Other";
   static const String relationshipGoal = "Relationship Goal";
-  static const String relationship = "Serious Relationship";
+  static const String seriousRelationship = "Serious Relationship";
   static const String dating = "Dating";
   static const String friends = "Friends";
   static const String opentoall = "Open to all";

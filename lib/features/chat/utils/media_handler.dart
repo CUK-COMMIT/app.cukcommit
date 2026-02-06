@@ -1,15 +1,3 @@
-<<<<<<< HEAD
-import 'package:flutter/material.dart';
-
-class MediaHandler extends StatelessWidget {
-  const MediaHandler({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
-  }
-}
-=======
 
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -114,4 +102,3 @@ class MediaHandler {
     );
   }
 }
->>>>>>> bfafe5e712ae269e809a3e87232c84fcf2c4f1ce

@@ -65,23 +65,23 @@ class _PremiumScreenState extends State<PremiumScreen> {
   final List<Map<String, dynamic>> _plans = [
     {
       'name': 'Monthly',
-      'price': '14.99',
+      'price': '100',
       'period': 'per month',
-      'savings': 'Save 0%',
+      'savings': '0%',
       'popular': false,
     },
     {
       'name': '6 Months',
-      'price': '9.99',
+      'price': '67',
       'period': 'per month',
-      'savings': 'Save 33%',
-      'popular': false,
+      'savings': '33%',
+      'popular': true,
     },
     {
       'name': 'Yearly',
-      'price': '7.99',
+      'price': '53',
       'period': 'per month',
-      'savings': 'Save 47%',
+      'savings': '47%',
       'popular': false,
     },
   ];
@@ -341,7 +341,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               margin: EdgeInsets.only(
                                 right: index < _plans.length - 1 ? 8 : 0,
                                 left: index > 0 ? 8 : 0,
-                              ), // EdgeInsets.only
+                              ),
                               padding: EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: isSelected
@@ -359,8 +359,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                       ? Colors.grey.shade800
                                       : Colors.grey.shade300,
                                   width: 2,
-                                ), // Border.all
-                              ), // BoxDecoration
+                                ), 
+                              ), 
                               child: Column(
                                 children: [
                                   if (plan['popular'] == true)
@@ -399,7 +399,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                     text: TextSpan(
                                       children: [
                                         TextSpan(
-                                          text: '\$${plan['price']}',
+                                          text: '₹${plan['price']} ',
                                           style: TextStyle(
                                             color: isDarkMode
                                                 ? Colors.white
@@ -409,7 +409,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                           ), // TextStyle
                                         ), // TextSpan
                                         TextSpan(
-                                          text: '\$${plan['period']}',
+                                          text: '${plan['period']}',
                                           style: TextStyle(
                                             color: isDarkMode
                                                 ? Colors.grey.shade400
@@ -482,50 +482,57 @@ class _PremiumScreenState extends State<PremiumScreen> {
   }
 
   Future<void> _upgradeToPremium() async {
-    setState(() {
-      _isLoading = true;
-    });
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    try {
-      final provider = Provider.of<ProfileProvider>(context, listen: false);
-      final matchingProvider = Provider.of<MatchingProvider>(
-        context,
-        listen: false,
-      );
-
-      await provider.upgradeToPremium();
-      matchingProvider.setProfileProvider(provider);
-
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Successfully upgraded to Premium! You received the verified badge.',
-            ), // Text
-            backgroundColor: Colors.green,
-          ), // SnackBar
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.construction, color: AppColors.primary, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Coming Soon!',
+                  style: TextStyle(
+                    color: isDarkMode
+                        ? Colors.white
+                        : AppColors.textPrimaryLight,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Premium subscription feature is still under development. We\'re working hard to bring you the best experience!',
+            style: TextStyle(
+              color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade700,
+              fontSize: 16,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Got it',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
         );
-
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Error: ${e.toString()}"),
-            backgroundColor: Colors.red,
-          ), // SnackBar
-        );
-      }
-    }
+      },
+    );
   }
 
   Widget _buildFeatureItem({

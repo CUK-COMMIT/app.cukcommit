@@ -27,8 +27,6 @@ class RouteNames {
   static const String settings = '/settings';
   static const String editProfile = '/edit-profile';
 
-  // static const String editInterests = '/edit-interests';
-  // static const String managePhotos = '/manage-photos';
   static const String premium = '/premium';
   static const String exclusiveContent = '/exclusive-content';
 

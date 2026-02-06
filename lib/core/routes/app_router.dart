@@ -47,7 +47,6 @@ class AppRouter {
         "Auth error: ${uri.fragment}\n${uri.queryParameters}\nIn app router",
       );
       return MaterialPageRoute(builder: (_) => const LoginScreen());
-      // or AuthGate()
     }
 
     //  handle Supabase confirmation/recovery callback

@@ -15,14 +15,14 @@ class ProfilePhoto {
     id: map["id"],
     url: map["url"],
     isPrimary: map["is_primary"],
-    uploadDate: map["upload_date"].toDate(),
+    uploadDate: map["created_at"].toDate(),
   );
 
   Map<String, dynamic> toMap() => {
     "id": id,
     "url": url,
     "is_primary": isPrimary,
-    "upload_date": uploadDate,
+    "created_at": uploadDate,
   };
 
   ProfilePhoto copyWith({

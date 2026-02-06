@@ -26,16 +26,17 @@ class Icebreaker {
     };
   }
 
-  factory Icebreaker.fromMap(Map<String, dynamic> map) {
+  factory Icebreaker.fromMap(Map<String, dynamic> m) {
     return Icebreaker(
-      id: map['id'] ?? '',
-      question: map['question'] ?? '',
-      category: map['category'] ?? 'General',
-      difficulty: map['difficulty'] ?? 1,
-      isPersonal: map['isPersonal'] ?? false,
-      tags: List<String>.from(map['tags'] ?? []),
+      id: m['id'],
+      question: m['question'],
+      category: m['category'],
+      isPersonal: m['is_personal'] ?? true,
+      difficulty: int.tryParse(m['difficulty'].toString()) ?? 1,
+      tags: List<String>.from(m['tags'] ?? []),
     );
   }
+
 }
 
 class IcebreakerAnswer {
@@ -66,14 +67,15 @@ class IcebreakerAnswer {
     };
   }
 
-  factory IcebreakerAnswer.fromMap(Map<String, dynamic> map) {
+  factory IcebreakerAnswer.fromMap(Map<String, dynamic> m) {
     return IcebreakerAnswer(
-      id: map['id'] ?? '',
-      icebreakerId: map['icebreakerId'] ?? '',
-      userId: map['userId'] ?? '',
-      answer: map['answer'] ?? '',
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['createdAt'] ?? ''),
-      isPublic: map['isPublic'] ?? true,
+      id: m['id'],
+      icebreakerId: m['icebreaker_id'],
+      userId: m['user_id'],
+      answer: m['answer'],
+      isPublic: m['is_public'] ?? true,
+      createdAt: DateTime.parse(m['created_at']),
     );
-  }
+}
+
 }

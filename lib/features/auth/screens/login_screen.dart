@@ -67,10 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      await _supabase.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+      await _supabase.auth.signInWithPassword(email: email, password: password);
 
       if (!mounted) return;
 
@@ -81,17 +78,16 @@ class _LoginScreenState extends State<LoginScreen> {
         RouteNames.authGate,
         (route) => false,
       );
-
     } on AuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Login failed: ${e.message}")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Login failed: ${e.message}")));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Login failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Login failed: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -117,8 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
       //   RouteNames.authGate,
       //   (route) => false,
       // );
-
-
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -126,9 +120,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Google sign-in failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Google sign-in failed: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -203,8 +197,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     'Sign in to continue your journey',
                     style: AppTextStyles.bodyMediumLight.copyWith(
-                      color:
-                          isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+                      color: isDarkMode
+                          ? Colors.grey.shade400
+                          : Colors.grey.shade700,
                     ),
                   ),
 
@@ -250,12 +245,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (value) {
                       final v = value ?? '';
                       if (v.isEmpty) return "Password is required";
-                      if (v.length < 6) return "Password must be at least 6 characters";
+                      if (v.length < 6)
+                        return "Password must be at least 6 characters";
                       return null;
                     },
                     suffix: IconButton(
                       onPressed: () {
-                        setState(() => _isPasswordVisible = !_isPasswordVisible);
+                        setState(
+                          () => _isPasswordVisible = !_isPasswordVisible,
+                        );
                       },
                       icon: Icon(
                         _isPasswordVisible
@@ -281,9 +279,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _isSubmitting
                           ? null
                           : () => Navigator.pushNamed(
-                                context,
-                                RouteNames.forgotPassword,
-                              ),
+                              context,
+                              RouteNames.forgotPassword,
+                            ),
                     ),
                   ),
 
@@ -364,7 +362,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextButton(
                         onPressed: _isSubmitting
                             ? null
-                            : () => Navigator.pushNamed(context, RouteNames.signup),
+                            : () => Navigator.pushNamed(
+                                context,
+                                RouteNames.signup,
+                              ),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(horizontal: 8),

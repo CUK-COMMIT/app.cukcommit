@@ -8,9 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class OnboardingProvider extends ChangeNotifier {
   final OnboardingRepository _repository;
 
-  OnboardingProvider({
-    required OnboardingRepository repository,
-  }) : _repository = repository;
+  OnboardingProvider({required OnboardingRepository repository})
+    : _repository = repository;
 
   static const int maxPhotos = 6;
 
@@ -29,14 +28,13 @@ class OnboardingProvider extends ChangeNotifier {
   // ============================
   // Student Verification
   // ============================
-  String _rollNo = ''; // auto-filled by barcode scan
+  String _rollNo = '';
   String _department = '';
   String _year = '';
-  String _program = ''; // UG / PG / PhD
+  String _program = '';
 
   String? _studentIdPhotoUrl;
 
-  // slot based photos
   final List<String?> _photoSlots = List<String?>.filled(maxPhotos, null);
 
   // ============================
@@ -65,16 +63,13 @@ class OnboardingProvider extends ChangeNotifier {
   String get matchPreference => _matchPreference;
 
   List<String> get interests => List.unmodifiable(_interests);
-
   List<String?> get photoSlots => List.unmodifiable(_photoSlots);
 
-  /// only uploaded photo urls
   List<String> get photos => _photoSlots.whereType<String>().toList();
 
   int get uploadedCount => photos.length;
   bool get hasMinPhotos => uploadedCount >= 2;
 
-  // student verification getters
   String get rollNo => _rollNo;
   String get department => _department;
   String get year => _year;
@@ -82,21 +77,21 @@ class OnboardingProvider extends ChangeNotifier {
   String? get studentIdPhotoUrl => _studentIdPhotoUrl;
 
   bool get isProfileFormValid =>
-      _gender.trim().isNotEmpty &&
-      _relationshipGoal.trim().isNotEmpty &&
-      _matchPreference.trim().isNotEmpty;
+      _gender.isNotEmpty &&
+      _relationshipGoal.isNotEmpty &&
+      _matchPreference.isNotEmpty;
 
   bool get isInterestsValid => _interests.isNotEmpty;
 
   bool get isStudentVerificationValid =>
-      _rollNo.trim().isNotEmpty &&
-      _department.trim().isNotEmpty &&
-      _year.trim().isNotEmpty &&
-      _program.trim().isNotEmpty &&
-      (_studentIdPhotoUrl ?? '').trim().isNotEmpty;
+      _rollNo.isNotEmpty &&
+      _department.isNotEmpty &&
+      _year.isNotEmpty &&
+      _program.isNotEmpty &&
+      (_studentIdPhotoUrl ?? '').isNotEmpty;
 
   // ============================
-  // Setters
+  // Setters (NORMALIZED)
   // ============================
   void updateName(String value) {
     _name = value;
@@ -109,52 +104,62 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   void updateGender(String value) {
-    _gender = value;
+    _gender = value.trim();
     notifyListeners();
   }
 
   void updateRelationshipGoal(String value) {
-    _relationshipGoal = value;
+    _relationshipGoal = value.trim();
     notifyListeners();
   }
 
   void updateMatchPreference(String value) {
-    _matchPreference = value;
+    _matchPreference = value.trim();
     notifyListeners();
   }
 
   void toggleInterest(String interest) {
-    if (_interests.contains(interest)) {
-      _interests.remove(interest);
+    final clean = interest.trim();
+
+    if (_interests.contains(clean)) {
+      _interests.remove(clean);
     } else {
-      _interests.add(interest);
+      _interests.add(clean);
     }
     notifyListeners();
   }
 
-  // Student verification setters
+  Future<void> loadInterestsFromDb() async {
+    try {
+      final interests = await _repository.getMyInterests();
+      _interests.clear();
+      _interests.addAll(interests);
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Failed to load interests: $e");
+    }
+  }
+
   void setRollNo(String value) {
     _rollNo = value.trim();
     notifyListeners();
   }
 
   void updateDepartment(String value) {
-    _department = value;
+    _department = value.trim();
     notifyListeners();
   }
 
   void updateYear(String value) {
-    _year = value;
+    _year = value.trim();
     notifyListeners();
   }
 
   void updateProgram(String value) {
-    _program = value;
+    _program = value.trim();
     notifyListeners();
   }
 
-  // ============================
-  // Slot Helpers
   // ============================
   bool _isValidSlot(int i) => i >= 0 && i < maxPhotos;
 
@@ -165,18 +170,12 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   // ============================
-  // Load existing onboarding data
-  // ============================
-
-  /// Call this when onboarding screens open (or after login)
-  /// Loads photo slots from DB (NOT storage listing)
   Future<void> loadMyPhotosFromDb() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
 
     final rows = await _repository.getMyPhotos();
 
-    // clear first
     for (int i = 0; i < _photoSlots.length; i++) {
       _photoSlots[i] = null;
     }
@@ -185,7 +184,7 @@ class OnboardingProvider extends ChangeNotifier {
       final slotIndex = row["slot_index"] as int;
       final url = row["url"] as String;
       if (_isValidSlot(slotIndex)) {
-        _photoSlots[slotIndex] = url;
+        _photoSlots[slotIndex] = url; // Store path from DB
       }
     }
 
@@ -193,10 +192,6 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   // ============================
-  // Photos Upload (Slot-based)
-  // ============================
-
-  /// Uploads to storage + saves to profile_photos (DB)
   Future<String> uploadPhotoToSupabase({
     required File file,
     required int slotIndex,
@@ -206,35 +201,68 @@ class OnboardingProvider extends ChangeNotifier {
     }
 
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
-      throw Exception("User not logged in (Supabase session missing)");
-    }
+    if (user == null) throw Exception("User not logged in");
 
     _setUploading(true, index: slotIndex);
 
     try {
-      final signedUrl = await SupabaseStorageService.uploadUserPhotoSigned(
+      final path = await SupabaseStorageService.uploadUserPhoto(
         file: file,
         uid: user.id,
         slotIndex: slotIndex,
       );
 
-      await _repository.upsertPhotoSlot(
-        slotIndex: slotIndex,
-        url: signedUrl,
-        isPrimary: slotIndex == 0,
-      );
+      try {
+        await _repository.upsertPhotoSlot(
+          slotIndex: slotIndex,
+          url: path, // STORE PATH
+          isPrimary: slotIndex == 0,
+        );
+      } catch (dbError) {
+        // Handle Duplicate ID (conflict)
+        if (dbError.toString().toLowerCase().contains("duplicate") ||
+            dbError.toString().contains("23505")) {
+          // Delete previous and retry
+          try {
+            await _repository.deletePhotoSlot(slotIndex: slotIndex);
+            await _repository.upsertPhotoSlot(
+              slotIndex: slotIndex,
+              url: path,
+              isPrimary: slotIndex == 0,
+            );
+          } catch (retryError) {
+            _handleNetworkError(retryError);
+          }
+        } else {
+          _handleNetworkError(dbError);
+        }
+      }
 
-      _photoSlots[slotIndex] = signedUrl;
+      _photoSlots[slotIndex] = path;
+
       notifyListeners();
 
-      return signedUrl;
+      return path;
+    } catch (e) {
+      _handleNetworkError(e);
+      rethrow; // _handleNetworkError throws, so this is just for analyzer
     } finally {
       _setUploading(false);
     }
   }
 
-  /// Remove photo from DB + storage
+  void _handleNetworkError(dynamic e) {
+    final s = e.toString();
+    if (s.contains("SocketException") ||
+        s.contains("Network") ||
+        s.contains("ClientException") ||
+        s.contains("Exception")) {
+      // Broad catch as per previous user pattern
+      throw Exception("No internet connection try again later");
+    }
+    throw e;
+  }
+
   Future<void> removePhotoAt(int slotIndex) async {
     if (!_isValidSlot(slotIndex)) return;
 
@@ -250,7 +278,7 @@ class OnboardingProvider extends ChangeNotifier {
     try {
       await _repository.deletePhotoSlot(slotIndex: slotIndex);
 
-      await SupabaseStorageService.deleteUserPhotoBySlot(
+      await SupabaseStorageService.deleteSlot(
         uid: user.id,
         slotIndex: slotIndex,
       );
@@ -260,81 +288,55 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   // ============================
-  // Student ID Photo Upload
-  // ============================
-
-  /// Upload ID photo into storage and store URL locally
-  /// NOTE: you can later move it into repository if you want.
-  Future<String> uploadStudentIdPhoto({
-    required File file,
-  }) async {
+  Future<String> uploadStudentIdPhoto({required File file}) async {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
-      throw Exception("User not logged in (Supabase session missing)");
-    }
+    if (user == null) throw Exception("User not logged in");
 
     _setUploading(true, index: 999);
 
     try {
-      final signedUrl = await SupabaseStorageService.uploadStudentIdSigned(
+      final path = await SupabaseStorageService.uploadStudentId(
         file: file,
         uid: user.id,
       );
 
-      _studentIdPhotoUrl = signedUrl;
+      _studentIdPhotoUrl = path; // STORE PATH
       notifyListeners();
-
-      return signedUrl;
+      return path;
     } finally {
       _setUploading(false);
     }
   }
 
-
-  // ============================
-  // Step 0 -> 1 : Save profile setup
   // ============================
   Future<void> saveProfileSetupStep() async {
-    if (!isProfileFormValid) {
-      throw Exception("Profile form incomplete");
-    }
+    if (!isProfileFormValid) throw Exception("Profile form incomplete");
 
     await _repository.saveUserProfileData(
       name: _name.trim(),
-      gender: _gender.trim(),
-      relationshipGoal: _relationshipGoal.trim(),
-      matchPreference: _matchPreference.trim(),
+      gender: _gender,
+      relationshipGoal: _relationshipGoal,
+      matchPreference: _matchPreference,
     );
   }
 
-  // ============================
-  // Step 1 -> 2 : Complete photo step
-  // ============================
   Future<void> completePhotoStep() async {
-    if (!hasMinPhotos) {
-      throw Exception("Upload at least 2 photos");
-    }
+    if (!hasMinPhotos) throw Exception("Upload at least 2 photos");
     await _repository.completePhotoStep();
   }
 
-  // ============================
-  // Step 2 -> 3 : Interests step complete
-  // ============================
   Future<void> completeInterestsStep() async {
-    if (_interests.isEmpty) {
-      throw Exception("Select at least 1 interest");
+    if (_interests.isEmpty) throw Exception("Select at least 1 interest");
+
+    try {
+      await _repository.saveInterests(_interests);
+      await _repository.markInterestsCompleted();
+      await generateUserEmbedding();
+    } catch (e) {
+      _handleNetworkError(e);
     }
-
-    await _repository.saveInterests(_interests);
-
-    // Step 3 = Student Verification
-    await _repository.markInterestsCompleted();
-    await generateUserEmbedding();
   }
 
-  // ============================
-  // Step 3 -> 4 : Student verification submit
-  // ============================
   Future<void> submitStudentVerification() async {
     if (!isStudentVerificationValid) {
       throw Exception("Student verification incomplete");
@@ -348,41 +350,24 @@ class OnboardingProvider extends ChangeNotifier {
       idPhotoUrl: _studentIdPhotoUrl!,
     );
 
-    // move step to 4
     await _repository.markStudentVerificationSubmitted();
-
-    // finally mark complete
     await _repository.markProfileCompleted();
-    // await generateUserEmbedding();
   }
-
-  
 
   Future<void> generateUserEmbedding() async {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) { 
-      throw Exception("User not logged in");
-    }
+    if (user == null) throw Exception("User not logged in");
 
-    try {
-      // print(Supabase.instance.client.auth.currentSession?.accessToken);
-      final res = await Supabase.instance.client.functions.invoke(
-        'generateEmbedding', // your edge function name
-        body: {'user_id': user.id},
-      );
+    final res = await Supabase.instance.client.functions.invoke(
+      'generateEmbedding',
+      body: {'user_id': user.id},
+    );
 
-      if (res.status != 200) {
-        throw Exception("Embedding generation failed: ${res.data}");
-      }
-    } catch (e) {
-      debugPrint("Embedding generation error: $e");
-      rethrow;
+    if (res.status != 200) {
+      throw Exception("Embedding generation failed: ${res.data}");
     }
   }
 
-
-  // ============================
-  // Reset
   // ============================
   void reset() {
     _name = '';

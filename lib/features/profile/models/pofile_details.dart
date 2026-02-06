@@ -45,7 +45,9 @@ class ProfileDetails {
       program: map['program'] ?? '',
       year: map['year'] ?? '',
       isPremium: map['is_premium'] ?? false,
-      joinedAt: map['joined_at'] ?? DateTime.now(),
+      joinedAt: map['joined_at'] is DateTime
+          ? map['joined_at']
+          : DateTime.parse(map['joined_at'] ?? DateTime.now().toString()),
       // studentIdPhotoUrl: map['student_id_photo_url'] ?? '',
     );
   }

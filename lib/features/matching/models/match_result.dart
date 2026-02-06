@@ -1,9 +1,8 @@
 import 'package:cuk_commit/features/matching/models/badge.dart' as custom_badge;
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 
 class MatchResult {
-  final String id; // profiles.id (row uuid)
-  final String? userId; // profiles.user_id (auth uuid)
-
+  final String id; // TARGET USER ID (auth uuid)
   final String rollNo;
   final String name;
   final List<String> images;
@@ -11,7 +10,7 @@ class MatchResult {
   final List<String> interests;
   final bool isOnline;
   final String department;
-  final String? program; // nullable to prevent hot reload crash
+  final String? program;
   final String year;
   final String gender;
   final List<custom_badge.Badge> badges;
@@ -25,16 +24,16 @@ class MatchResult {
     required this.interests,
     required this.isOnline,
     required this.department,
-    this.program, // optional
+    this.program,
     required this.year,
     required this.gender,
-    this.userId,
     this.badges = const [],
   });
 
+  // ---------------- COPY ----------------
+
   MatchResult copyWith({
     String? id,
-    String? userId,
     String? rollNo,
     String? name,
     List<String>? images,
@@ -49,7 +48,6 @@ class MatchResult {
   }) {
     return MatchResult(
       id: id ?? this.id,
-      userId: userId ?? this.userId,
       rollNo: rollNo ?? this.rollNo,
       name: name ?? this.name,
       images: images ?? this.images,
@@ -64,37 +62,36 @@ class MatchResult {
     );
   }
 
-  List<custom_badge.Badge> getPremiumBadges() =>
-      badges.where((badge) => badge.isPremium).toList();
+  // ---------------- SUPABASE PARSE ----------------
 
   factory MatchResult.fromSupabase(Map<String, dynamic> map) {
-    // profile_photos join results
     final rawPhotos = map['profile_photos'];
     final images = (rawPhotos is List)
         ? rawPhotos
-              .map((e) => e is Map<String, dynamic> ? e['url'] : null)
-              .where((u) => u != null)
-              .map((u) => u.toString())
-              .toList()
+            .map((e) => e is Map<String, dynamic> ? e['url'] : null)
+            .where((u) => u != null)
+            .map((u) {
+              final path = u.toString();
+              if (path.startsWith('http')) return path;
+              return SupabaseStorageService.publicUrl(path);
+            })
+            .toList()
         : <String>[];
 
-    // profile_interests join results
     final rawInterests = map['profile_interests'];
     final interests = (rawInterests is List)
         ? rawInterests
-              .map((e) => e is Map<String, dynamic> ? e['interest'] : null)
-              .where((x) => x != null)
-              .map((x) => x.toString())
-              .toList()
+            .map((e) => e is Map<String, dynamic> ? e['interest'] : null)
+            .where((x) => x != null)
+            .map((x) => x.toString())
+            .toList()
         : <String>[];
 
-    // Prefer real online status, fallback to active
     final bool isOnline =
         (map['is_online'] as bool?) ?? (map['is_active'] as bool?) ?? false;
 
     return MatchResult(
-      id: (map['id'] ?? "").toString(),
-      userId: map['user_id']?.toString(),
+      id: map['id'].toString(),
       rollNo: (map['roll_no'] ?? "").toString(),
       name: (map['name'] ?? "").toString(),
       images: images,
@@ -102,10 +99,48 @@ class MatchResult {
       interests: interests,
       isOnline: isOnline,
       department: (map['department'] ?? "").toString(),
-      program: (map['program'] ?? "UG")
-          .toString(), // Default to UG or read from map
+      program: map['program']?.toString(),
       year: (map['year'] ?? "").toString(),
       gender: (map['gender'] ?? "both").toString(),
     );
   }
+
+  // ---------------- JSON CACHE SERIALIZATION ----------------
+
+  factory MatchResult.fromJson(Map<String, dynamic> json) {
+    return MatchResult(
+      id: json['id'],
+      rollNo: json['rollNo'],
+      name: json['name'],
+      images: List<String>.from(json['images']),
+      bio: json['bio'],
+      interests: List<String>.from(json['interests']),
+      isOnline: json['isOnline'],
+      department: json['department'],
+      program: json['program'],
+      year: json['year'],
+      gender: json['gender'],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'rollNo': rollNo,
+      'name': name,
+      'images': images,
+      'bio': bio,
+      'interests': interests,
+      'isOnline': isOnline,
+      'department': department,
+      'program': program,
+      'year': year,
+      'gender': gender,
+    };
+  }
+
+  // ---------------- BADGES ----------------
+
+  List<custom_badge.Badge> getPremiumBadges() =>
+      badges.where((badge) => badge.isPremium).toList();
 }

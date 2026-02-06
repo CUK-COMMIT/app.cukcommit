@@ -68,9 +68,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         flexibleSpace: ClipRect(
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Container(
-              color: Colors.black.withOpacity(0.25),
-            ),
+            child: Container(color: Colors.black.withOpacity(0.25)),
           ),
         ),
       ),
@@ -104,7 +102,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               Text(
                 "This information help us find better matches for you.",
                 style: AppTextStyles.bodyLargeLight.copyWith(
-                  color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+                  color: isDarkMode
+                      ? Colors.grey.shade400
+                      : Colors.grey.shade700,
                 ),
               ),
               const SizedBox(height: 32),
@@ -113,7 +113,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               StyledDropdown(
                 label: AppStrings.gender,
                 icon: Icons.people_outlined,
-                items: const [AppStrings.male, AppStrings.female, AppStrings.other],
+                items: const {
+                  'Male': AppStrings.male,
+                  'Female': AppStrings.female,
+                  'Other': AppStrings.other,
+                },
                 value: provider.gender.isEmpty ? null : provider.gender,
                 onChanged: (val) => provider.updateGender(val ?? ''),
               ),
@@ -124,13 +128,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               StyledDropdown(
                 label: AppStrings.relationshipGoal,
                 icon: Icons.favorite_border_rounded,
-                items: const [
-                  AppStrings.relationship,
-                  AppStrings.dating,
-                  AppStrings.friends,
-                  AppStrings.opentoall,
-                  AppStrings.notSure,
-                ],
+                items: const {
+                  'Serious': AppStrings.seriousRelationship,
+                  'Dating': AppStrings.dating,
+                  'Friends': AppStrings.friends,
+                  'Open': AppStrings.opentoall,
+                  'Not Sure': AppStrings.notSure,
+                },
                 value: provider.relationshipGoal.isEmpty
                     ? null
                     : provider.relationshipGoal,
@@ -143,9 +147,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               StyledDropdown(
                 label: AppStrings.matchPrefrence,
                 icon: Icons.groups_2_outlined,
-                items: const [AppStrings.men, AppStrings.women, AppStrings.both],
-                value:
-                    provider.matchPreference.isEmpty ? null : provider.matchPreference,
+                items: const {
+                  'Male': AppStrings.men,
+                  'Female': AppStrings.women,
+                  'Both': AppStrings.both,
+                },
+                value: provider.matchPreference.isEmpty
+                    ? null
+                    : provider.matchPreference,
                 onChanged: (val) => provider.updateMatchPreference(val ?? ''),
               ),
 
@@ -162,10 +171,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     elevation: 0,
-                    disabledBackgroundColor:
-                        isDarkMode ? Colors.grey.shade800 : Colors.grey.shade300,
-                    disabledForegroundColor:
-                        isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600,
+                    disabledBackgroundColor: isDarkMode
+                        ? Colors.grey.shade800
+                        : Colors.grey.shade300,
+                    disabledForegroundColor: isDarkMode
+                        ? Colors.grey.shade500
+                        : Colors.grey.shade600,
                   ),
                   onPressed: _canGoNext(provider)
                       ? () async {
@@ -178,9 +189,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                             );
                           } catch (e) {
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("$e")),
-                            );
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text("$e")));
                           }
                         }
                       : null,
@@ -205,7 +216,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 class StyledDropdown extends StatelessWidget {
   final String label;
   final IconData icon;
-  final List<String> items;
+  final Map<String, String> items; // value -> label
   final String? value;
   final ValueChanged<String?> onChanged;
 
@@ -238,10 +249,14 @@ class StyledDropdown extends StatelessWidget {
         fillColor: fieldColor,
         prefixIcon: Icon(
           icon,
-          color:
-              isDarkMode ? AppColors.primary : AppColors.primary.withOpacity(0.7),
+          color: isDarkMode
+              ? AppColors.primary
+              : AppColors.primary.withOpacity(0.7),
         ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -256,12 +271,12 @@ class StyledDropdown extends StatelessWidget {
         fontSize: 14,
         fontWeight: FontWeight.w600,
       ),
-      items: items
+      items: items.entries
           .map(
-            (item) => DropdownMenuItem<String>(
-              value: item,
+            (entry) => DropdownMenuItem<String>(
+              value: entry.key, // DB value
               child: Text(
-                item,
+                entry.value, // Display label
                 style: TextStyle(
                   color: textColor,
                   fontSize: 14,
@@ -283,7 +298,7 @@ class StyledDropdown extends StatelessWidget {
               spreadRadius: 0,
               color: Colors.black.withOpacity(0.14),
               offset: const Offset(0, 8),
-            )
+            ),
           ],
         ),
         padding: const EdgeInsets.symmetric(vertical: 6),

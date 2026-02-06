@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/string_constants.dart';
@@ -25,7 +26,7 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
   void initState() {
     super.initState();
 
-    // ✅ Load existing photos from DB (resume onboarding properly)
+    // Load existing photos from DB (resume onboarding properly)
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await context.read<OnboardingProvider>().loadMyPhotosFromDb();
@@ -192,7 +193,7 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                                     ? ClipRRect(
                                         borderRadius: BorderRadius.circular(16),
                                         child: Image.network(
-                                          url,
+                                          SupabaseStorageService.publicUrl(url),
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) => Center(
                                             child: Icon(
@@ -372,7 +373,7 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                         backgroundColor: Colors.transparent,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
-                          child: Image.network(url, fit: BoxFit.contain),
+                          child: Image.network(SupabaseStorageService.publicUrl(url)  , fit: BoxFit.contain),
                         ),
                       ),
                     );

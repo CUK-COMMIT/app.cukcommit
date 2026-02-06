@@ -133,14 +133,14 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.check_circle_outline,
+                              Icons.not_interested,
                               size: 16,
                               color: _tabController.index == 1
                                   ? Colors.white
                                   : (isDarkMode ? Colors.white70 : Colors.black54),
                             ),
                             SizedBox(width: 6),
-                            const Text('to Answer',),
+                            const Text('Not Answered',),
                           ],
                         ),
                       ),
@@ -150,7 +150,7 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.question_mark_outlined,
+                              Icons.check_circle_outline,
                               size: 16,
                               color: _tabController.index == 0
                                   ? Colors.white
