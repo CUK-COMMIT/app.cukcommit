@@ -8,6 +8,7 @@ import 'package:cuk_commit/features/notifications/providers/notification_provide
 import 'package:cuk_commit/features/notifications/repositories/notification_repository.dart';
 import 'package:cuk_commit/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -25,12 +26,13 @@ import 'package:cuk_commit/features/profile/repositories/profile_repository.dart
 // import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   
-
-  // final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
 
   // // Optional: SharedPreferences debug init
   // try {
@@ -70,7 +72,7 @@ Future<void> main() async {
   });
 
   // Global navigator key for programmatic navigation
-  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  // final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   // safeApi(() async {
     Supabase.instance.client.auth.onAuthStateChange.listen((data) {
@@ -98,6 +100,41 @@ Future<void> main() async {
       }
     });
   // });
+
+  void handleNotificationNavigation(Map<String, dynamic> data) {
+    Future.delayed(const Duration(milliseconds: 500), () {
+      final route = data['route'];
+
+      if (route == '/chat') {
+        navigatorKey.currentState?.pushNamed(
+          RouteNames.chat,
+          arguments: data['chat_id'],
+        );
+      } else if (route == '/discover') {
+        navigatorKey.currentState?.pushNamed(RouteNames.discover);
+      } else if (route == '/match-preview') {
+        navigatorKey.currentState?.pushNamed(
+          RouteNames.matchDetails,
+          arguments: data['other_id'],
+        );
+      } else {
+        navigatorKey.currentState?.pushNamed(RouteNames.messages);
+      }
+    });
+  }
+
+  // App in background → opened via notification
+  FirebaseMessaging.onMessageOpenedApp.listen((message) {
+    handleNotificationNavigation(message.data);
+  });
+
+  // App was terminated → opened via notification
+  FirebaseMessaging.instance.getInitialMessage().then((message) {
+    if (message != null) {
+      handleNotificationNavigation(message.data);
+    }
+  });
+
 
   final onboardingRepository = OnboardingRepository();
   final matchingRepository = MatchingRepository();
@@ -133,4 +170,8 @@ Future<void> main() async {
       child: App(navigatorKey: navigatorKey),
     ),
   );
+}
+
+Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
 }

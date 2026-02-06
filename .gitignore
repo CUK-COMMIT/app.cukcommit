@@ -51,3 +51,7 @@ app.*.map.json
 supabase/
 node_modules/
 *.json
+
+lib/firebase_options.dart
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
