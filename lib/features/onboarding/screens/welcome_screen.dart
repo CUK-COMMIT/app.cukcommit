@@ -88,14 +88,14 @@ class WelcomeScreen extends StatelessWidget {
 
                             if (context.mounted) {
                               Navigator.pushReplacementNamed(
-                                  context, 
-                                  RouteNames.signup);
+                                context,
+                                RouteNames.signup,
+                              );
                             }
                           } catch (e) {
-                            debugPrint(
-                                'Error marking welcome screen as seen: $e');
+                            // debugPrint(
+                            //     'Error marking welcome screen as seen: $e');
                           }
-                          
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: isDarkMode
@@ -121,28 +121,27 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       TextButton(
-                        onPressed: () async{
-                          try{
+                        onPressed: () async {
+                          try {
                             //mark welcome screen as seen
                             // await PreferencesService.setWelcomeSeen();
                             // await PreferencesService.resetWelcomeSeen();
 
                             if (context.mounted) {
                               Navigator.pushReplacementNamed(
-                                  context, 
-                                  RouteNames.login);
+                                context,
+                                RouteNames.login,
+                              );
                             }
-                          } catch(e) {
-                            debugPrint(
-                                'Error marking welcome screen as seen: $e');
+                          } catch (e) {
+                            // debugPrint(
+                            //     'Error marking welcome screen as seen: $e');
                           }
                         },
                         child: Text(
                           "Already have an account? Log In",
                           style: AppTextStyles.buttonLarge.copyWith(
-                            color: isDarkMode
-                                ? Colors.white70
-                                : Colors.black87,
+                            color: isDarkMode ? Colors.white70 : Colors.black87,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

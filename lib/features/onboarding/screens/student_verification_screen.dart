@@ -76,10 +76,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       !_rollAlreadyExists;
 
   Future<void> _pickIdImage(ImageSource source) async {
-    final picked = await _picker.pickImage(
-      source: source,
-      imageQuality: 92,
-    );
+    final picked = await _picker.pickImage(source: source, imageQuality: 92);
     if (picked == null) return;
 
     setState(() {
@@ -109,11 +106,11 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       // if (barcodeRoll != null) {
       //   _rollNoController.text = barcodeRoll;
       // } else {
-        // 2) fallback OCR
-        final ocrRoll = await _scanOcrRoll(inputImage);
-        if (ocrRoll != null) {
-          _rollNoController.text = ocrRoll;
-        }
+      // 2) fallback OCR
+      final ocrRoll = await _scanOcrRoll(inputImage);
+      if (ocrRoll != null) {
+        _rollNoController.text = ocrRoll;
+      }
       // }
 
       // validate strict
@@ -133,9 +130,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       await _checkRollAlreadyExists(roll);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("ID processing failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("ID processing failed: $e")));
     } finally {
       if (mounted) setState(() => _processing = false);
     }
@@ -169,12 +166,12 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       final recognizedText = await textRecognizer.processImage(inputImage);
 
       // ignore: avoid_print
-      print("OCR TEXT:\n${recognizedText.text}");
+      // print("OCR TEXT:\\n${recognizedText.text}");
 
       final extracted = _extractCandidateIdFromText(recognizedText.text);
 
       // ignore: avoid_print
-      print("EXTRACTED ROLL: $extracted");
+      // print("EXTRACTED ROLL: $extracted");
 
       if (extracted.isEmpty) return null;
       if (_strictIdReg.hasMatch(extracted)) return extracted;
@@ -346,14 +343,14 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Submit failed: ${e.message}")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Submit failed: ${e.message}")));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Submit failed: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Submit failed: $e")));
     } finally {
       if (mounted) setState(() => _processing = false);
     }
@@ -375,7 +372,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text("OK"),
-          )
+          ),
         ],
       ),
     );
@@ -474,8 +471,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                               icon: const Icon(Icons.photo_library_outlined),
                               label: const Text("Gallery"),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor:
-                                    isDarkMode ? Colors.white : Colors.black,
+                                foregroundColor: isDarkMode
+                                    ? Colors.white
+                                    : Colors.black,
                                 side: BorderSide(
                                   color: isDarkMode
                                       ? Colors.grey.shade700
@@ -498,8 +496,7 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                             SizedBox(
                               width: 18,
                               height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                             SizedBox(width: 10),
                             Text(
@@ -593,7 +590,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                   items: _years
                       .map((y) => DropdownMenuItem(value: y, child: Text(y)))
                       .toList(),
-                  onChanged: _processing ? null : (v) => setState(() => _year = v),
+                  onChanged: _processing
+                      ? null
+                      : (v) => setState(() => _year = v),
                   decoration: InputDecoration(
                     labelText: "Year",
                     prefixIcon: const Icon(Icons.school_outlined),
@@ -616,8 +615,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
                   items: _programs
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
-                  onChanged:
-                      _processing ? null : (v) => setState(() => _program = v),
+                  onChanged: _processing
+                      ? null
+                      : (v) => setState(() => _program = v),
                   decoration: InputDecoration(
                     labelText: "Program",
                     prefixIcon: const Icon(Icons.workspace_premium_outlined),

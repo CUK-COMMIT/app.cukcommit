@@ -54,111 +54,32 @@ class MatchingRepository {
     final user = _client.auth.currentUser;
     if (user == null) throw Exception("Not logged in");
 
-    print('user.id (in match repo): ${user.id}');
-
     final res = await safeApi(
       () => _client.functions.invoke(
         'getMatches',
-        body: {
-          'user_id': user.id,
-          'limit': 20,
-          'offset': 0,
-        },
+        body: {'user_id': user.id, 'limit': 20, 'offset': 0},
       ),
     );
-
-    // print(res?.data?.toString());
 
     if (res == null || res.status != 200) {
       throw Exception(res?.data ?? "Match engine failed");
     }
 
-    final body = res.data as List<dynamic>;
+    final raw = res.data;
 
-    if (body.isEmpty) {
-      throw Exception("Engine error");
-    }
+    final List<dynamic> data = raw is List
+        ? raw
+        : raw is Map && raw['data'] is List
+        ? raw['data']
+        : [];
 
-    final List data = body;
-
+    // FIX: empty list is valid, not error
     if (data.isEmpty) return [];
-
-    // final ids = data.map((e) => e['id'] as String).toList();
-    // print(ids);
-
-    // final matchedUsers = await safeApi(
-    //   () => _client
-    //       .from('matches')
-    //       .select('user_a,user_b')
-    //       .or('user_a.eq.${user.id},user_b.eq.${user.id}'),
-    // );
-
-    // final blockedUsers = await safeApi(
-    //   () => _client
-    //       .from("blocks")
-    //       .select("user_id,blocked_user_id")
-    //       .or("user_id.eq.${user.id},blocked_user_id.eq.${user.id}"),
-    // );
-
-    // final blockedIds = (blockedUsers as List)
-    //     .map((e) {
-    //       if (e['user_id'] == user.id) return e['blocked_user_id'];
-    //       return e['user_id'];
-    //     })
-    //     .whereType<String>()
-    //     .toList();
-
-    // // print("UserId: ${user.id}");
-
-    // // print("matchedUsers: ${matchedUsers.toString()}");
-    // // print("blockedUsers: ${blockedUsers.toString()}");
-
-    // final matchedIds = (matchedUsers as List)
-    //     .map((e) => e['user_a'] == user.id ? e['user_b'] : e['user_a'])
-    //     .toList();
-    // // print("matchedIds: ${matchedIds.toString()}");
-    // print("blockedIds: ${blockedIds.toString()}");
-
-    // final profiles = await safeApi(
-    //   () => _client
-    //       .from('profiles')
-    //       .select(_profileSelectQuery)
-    //       .inFilter('id', ids) // engine result
-    // .not(
-    //   'id',
-    //   'in',
-    //   matchedIds.isEmpty
-    //       ? ['00000000-0000-0000-0000-000000000000']
-    //       : matchedIds,
-    // )
-    // .not(
-    //   'id',
-    //   'in',
-    //   blockedIds.isEmpty
-    //       ? ['00000000-0000-0000-0000-000000000000']
-    //       : blockedIds,
-    // ),
-    // );
-
-    // if (profiles == null) return [];
-
-    // print("profiles: $profiles");
-
-    // Update last seen unless true premium + incognito enabled
-    // final incognito = criteria.isIncognitoMode;
-    // if (!incognito || !isPremiumUser()) {
-    //   await _updateLastActive();
-    // }
 
     if (!isPremiumUser()) await _updateLastActive();
 
-    print("Matches: $data");
-
-    // debugPrint(profiles.toString());
-
     final results = data.map((e) => MatchResult.fromSupabase(e)).toList();
 
-    // Cache using model serialization
     await cacheMatches(results.map((e) => e.toJson()).toList());
 
     return results;
@@ -173,6 +94,7 @@ class MatchingRepository {
           .from('matches')
           .select('user_a,user_b,is_messaged')
           .or('user_a.eq.${user.id},user_b.eq.${user.id}')
+          .eq('status', 'matched')
           .eq('is_messaged', false),
     );
 
@@ -191,11 +113,15 @@ class MatchingRepository {
     final blockedIds = (blockedUsers as List)
         .map((e) => e['blocked_user_id'] as String)
         .toList();
-    if (blockedIds.isEmpty) return [];
 
-    final otherIds = rows.map((m) {
-      return m['user_a'] == user.id ? m['user_b'] : m['user_a'];
-    }).toList();
+    final otherIds = rows
+        .map((m) {
+          return m['user_a'] == user.id ? m['user_b'] : m['user_a'];
+        })
+        .where((id) => !blockedIds.contains(id))
+        .toList();
+
+    if (otherIds.isEmpty) return [];
 
     final profiles = await safeApi(
       () => _client
@@ -214,7 +140,13 @@ class MatchingRepository {
           profile_interests(interest)
         ''')
           .inFilter('id', otherIds)
-          .neq('id', blockedIds),
+          .not(
+            'id',
+            'in',
+            blockedIds.isEmpty
+                ? '(00000000-0000-0000-0000-000000000000)'
+                : '(${blockedIds.join(',')})',
+          ),
     );
 
     if (profiles == null) return [];
@@ -305,6 +237,7 @@ class MatchingRepository {
     final raw = prefs.getString(_matchCacheKey);
     if (raw == null) return;
 
+    // FIX: correct variable
     final list = (jsonDecode(raw) as List).where((m) => m['id'] != id).toList();
 
     await prefs.setString(_matchCacheKey, jsonEncode(list));

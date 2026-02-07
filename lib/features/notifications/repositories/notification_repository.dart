@@ -9,49 +9,90 @@ class NotificationRepository {
 
   Future<List<NotificationModel>> getNotifications() async {
     final user = _client.auth.currentUser!;
-    final res = await safeApi(() async => await _client
-        .from('notifications')
-        .select()
-        .eq('user_id', user.id)
-        .order('created_at', ascending: false)) ?? [];
+    final res =
+        await safeApi(
+          () async => await _client
+              .from('notifications')
+              .select()
+              .eq('user_id', user.id)
+              .order('created_at', ascending: false),
+        ) ??
+        [];
 
-    return res.map<NotificationModel>((e) => NotificationModel.fromMap(e)).toList();
+    return res
+        .map<NotificationModel>((e) => NotificationModel.fromMap(e))
+        .toList();
   }
 
   Future<void> markNotificationAsRead(String id) async {
-    await safeApi(() async =>
-        await _client.from('notifications').upsert({'is_read': true}).eq('id', id));
+    await safeApi(
+      () async => await _client
+          .from('notifications')
+          .upsert({'is_read': true})
+          .eq('id', id),
+    );
   }
 
   Future<void> markAllNotificationsAsRead() async {
     final user = _client.auth.currentUser!;
-    await safeApi(() async => await _client
-        .from('notifications')
-        .upsert({'is_read': true})
-        .eq('user_id', user.id));
+    await safeApi(
+      () async => await _client
+          .from('notifications')
+          .upsert({'is_read': true})
+          .eq('user_id', user.id),
+    );
   }
 
   Future<void> deleteNotification(String id) async {
-    await safeApi(() async =>
-        await _client.from('notifications').delete().eq('id', id));
+    await safeApi(
+      () async => await _client.from('notifications').delete().eq('id', id),
+    );
   }
 
   Future<MatchResult?> getMatchByUserId(String id) async {
-    final res = await safeApi(() async => await _client
-        .from('profiles')
-        .select('*, profile_photos(url), profile_interests(interest)')
-        .eq('id', id)
-        .maybeSingle());
+    final res = await safeApi(
+      () async => await _client
+          .from('profiles')
+          .select('*, profile_photos(url), profile_interests(interest)')
+          .eq('id', id)
+          .maybeSingle(),
+    );
 
     if (res == null) return null;
     return MatchResult.fromSupabase(res);
   }
 
   Future<ChatRoom?> getChatRoomById(String roomId) async {
-    final res = await safeApi(() async =>
-        await _client.from('chat_rooms').select().eq('id', roomId).maybeSingle());
+    final res = await safeApi(
+      () async => await _client
+          .from('chat_rooms')
+          .select()
+          .eq('id', roomId)
+          .maybeSingle(),
+    );
 
     if (res == null) return null;
     return ChatRoom.fromMap(res);
+  }
+
+  /// Save FCM token to user's profile for push notifications
+  Future<void> setFcmToken(String token) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      // print('⚠️ Cannot set FCM token: User not logged in');
+      return;
+    }
+
+    await safeApi(() async {
+      await _client
+          .from('profiles')
+          .update({
+            'fcm_token': token,
+            'fcm_token_updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', user.id);
+
+      // print('✅ FCM token saved for user: ${user.id}');
+    });
   }
 }

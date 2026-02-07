@@ -6,6 +6,7 @@ import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
+import 'package:cuk_commit/features/updates/providers/updates_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -283,6 +284,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           },
                           isDarkMode: isDarkMode,
                         ),
+                        _buildDivider(isDarkMode),
+                        Consumer<UpdatesProvider>(
+                          builder: (context, updatesProvider, _) {
+                            return _buildSettingItemWithBadge(
+                              context,
+                              icon: Icons.new_releases_outlined,
+                              title: 'App Updates',
+                              subtitle: 'See what\'s new in the app',
+                              badgeCount: updatesProvider.unreadCount,
+                              isDarkMode: isDarkMode,
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  RouteNames.updates,
+                                );
+                              },
+                            );
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -356,6 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         context
                                             .read<NotificationProvider>()
                                             .clear();
+                                        context.read<UpdatesProvider>().clear();
 
                                         // Remove FCM token mapping
                                         final userId = Supabase
@@ -682,6 +703,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : isDarkMode
                   ? Colors.grey.shade400
                   : Colors.grey.shade600,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSettingItemWithBadge(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required int badgeCount,
+    required bool isDarkMode,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      splashColor: AppColors.primary.withValues(alpha: 0.1),
+      highlightColor: AppColors.primary.withValues(alpha: 0.05),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 20, color: AppColors.primary),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: isDarkMode
+                              ? Colors.white
+                              : AppColors.textPrimaryLight,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (badgeCount > 0) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            badgeCount.toString(),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: isDarkMode
+                          ? Colors.grey.shade400
+                          : Colors.grey.shade600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
               size: 20,
             ),
           ],

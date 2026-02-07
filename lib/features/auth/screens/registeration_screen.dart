@@ -125,9 +125,30 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
       // );
     } on AuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Registration failed: ${e.message}")),
-      );
+
+      // Check for rate limit error
+      if (e.message.toLowerCase().contains('rate limit') ||
+          e.message.toLowerCase().contains('too many requests') ||
+          e.statusCode == '429') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              "Cannot create your account right now using email. Please try signing up with Google instead.",
+            ),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: 'Use Google',
+              textColor: Colors.white,
+              onPressed: () => _signUpWithGoogle(),
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Registration failed: ${e.message}")),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(

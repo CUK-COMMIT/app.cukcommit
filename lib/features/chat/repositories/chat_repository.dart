@@ -152,7 +152,7 @@ class ChatRepository {
 
   Future<List<ChatMessage>> getChatMessages(String roomId) async {
     final uid = _client.auth.currentUser!.id;
-    print('Repo: Fetching messages for room: $roomId, user: $uid');
+    // print('Repo: Fetching messages for room: $roomId, user: $uid');
 
     final res = await safeApi(
       () => _client
@@ -166,7 +166,7 @@ class ChatRepository {
 
     if (res == null) return [];
 
-    print('Repo: Found ${(res as List).length} messages for room: $roomId');
+    // print('Repo: Found ${(res as List).length} messages for room: $roomId');
 
     return (res as List).map((m) {
       return ChatMessage(
@@ -314,9 +314,9 @@ class ChatRepository {
   /// Delete message only for me
   Future<void> deleteMessagesForMe(List<String> messageIds) async {
     final uid = _client.auth.currentUser!.id;
-    print(
-      'Repo: deleteMessagesForMe called for ids: $messageIds for user: $uid',
-    );
+    // print(
+    //   'Repo: deleteMessagesForMe called for ids: $messageIds for user: $uid',
+    // );
 
     try {
       await safeApi(
@@ -326,7 +326,7 @@ class ChatRepository {
         ),
       );
     } catch (e) {
-      print('Repo: Error in deleteMessagesForMe RPC: $e');
+      // print('Repo: Error in deleteMessagesForMe RPC: $e');
       rethrow;
     }
   }
@@ -334,7 +334,7 @@ class ChatRepository {
   /// Unsend (delete for everyone) — only own messages
   Future<void> unsendMessages(List<String> messageIds) async {
     final uid = _client.auth.currentUser!.id;
-    print('Repo: unsendMessages called for ids: $messageIds for user: $uid');
+    // print('Repo: unsendMessages called for ids: $messageIds for user: $uid');
 
     await safeApi(
       () => _client
@@ -414,7 +414,7 @@ class ChatRepository {
       list.add(jsonEncode(data));
       await prefs.setStringList(_pendingMessagesKey, list);
     } catch (e) {
-      print('Error saving pending message: $e');
+      // print('Error saving pending message: $e');
     }
   }
 
@@ -460,7 +460,7 @@ class ChatRepository {
 
       await prefs.setStringList(_pendingDeletesKey, list);
     } catch (e) {
-      print('Error saving pending delete: $e');
+      // print('Error saving pending delete: $e');
     }
   }
 

@@ -14,6 +14,7 @@ import 'package:cuk_commit/features/profile/screens/exclusive_content_screen.dar
 import 'package:cuk_commit/features/profile/screens/premium_screen.dart';
 import 'package:cuk_commit/features/profile/screens/profile_screen.dart';
 import 'package:cuk_commit/features/profile/screens/settings_screen.dart';
+import 'package:cuk_commit/features/updates/screens/updates_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/auth_gate.dart';
@@ -43,9 +44,9 @@ class AppRouter {
     if (uri != null &&
         (uri.queryParameters.containsKey("error") ||
             uri.fragment.contains("error="))) {
-      debugPrint(
-        "Auth error: ${uri.fragment}\n${uri.queryParameters}\nIn app router",
-      );
+      // debugPrint(
+      //   "Auth error: ${uri.fragment}\n${uri.queryParameters}\nIn app router",
+      // );
       return MaterialPageRoute(builder: (_) => const LoginScreen());
     }
 
@@ -54,10 +55,10 @@ class AppRouter {
     if (uri != null &&
         (uri.queryParameters.containsKey("token") ||
             uri.fragment.contains("access_token"))) {
-      debugPrint("Deep link received: ${settings.name}");
-      debugPrint("URI host: ${uri.host}, path: ${uri.path}");
-      debugPrint("Query params: ${uri.queryParameters}");
-      debugPrint("Fragment: ${uri.fragment}");
+      // debugPrint("Deep link received: ${settings.name}");
+      // debugPrint("URI host: ${uri.host}, path: ${uri.path}");
+      // debugPrint("Query params: ${uri.queryParameters}");
+      // debugPrint("Fragment: ${uri.fragment}");
 
       // Check if this is a password recovery link (type=recovery)
       // Supabase may send type in query params or in the fragment
@@ -67,19 +68,19 @@ class AppRouter {
           : null;
       final type = typeFromQuery ?? typeFromFragment;
 
-      debugPrint("Detected type: $type");
+      // debugPrint("Detected type: $type");
 
       if (type == 'recovery' ||
           uri.host == 'reset-password' ||
           uri.path.contains('reset-password')) {
-        debugPrint(
-          "Password recovery link detected, routing to ResetPasswordScreen",
-        );
+        // debugPrint(
+        //   "Password recovery link detected, routing to ResetPasswordScreen",
+        // );
         return MaterialPageRoute(builder: (_) => const ResetPasswordScreen());
       }
 
       // For email confirmation or other auth callbacks
-      debugPrint("Non-recovery auth callback, routing to AuthGate");
+      // debugPrint("Non-recovery auth callback, routing to AuthGate");
       return MaterialPageRoute(builder: (_) => const AuthGate());
     }
 
@@ -150,7 +151,9 @@ class AppRouter {
 
       case RouteNames.chat:
         final ChatRoom chatRoom = settings.arguments as ChatRoom;
-        return MaterialPageRoute(builder: (_) => ChatScreen(chatRoom: chatRoom));
+        return MaterialPageRoute(
+          builder: (_) => ChatScreen(chatRoom: chatRoom),
+        );
 
       case RouteNames.matchPreview:
         final MatchResult match = settings.arguments as MatchResult;
@@ -177,6 +180,9 @@ class AppRouter {
 
       case RouteNames.notifications:
         return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+
+      case RouteNames.updates:
+        return MaterialPageRoute(builder: (_) => const UpdatesScreen());
 
       case RouteNames.icebreakers:
         return MaterialPageRoute(builder: (_) => const IcebreakerListScreen());

@@ -1,86 +1,113 @@
-  import 'package:cuk_commit/core/constants/color_constants.dart';
-  import 'package:cuk_commit/core/routes/route_names.dart';
-  import 'package:cuk_commit/core/services/sharing_service.dart';
-  import 'package:cuk_commit/features/matching/models/match_result.dart';
-  import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
-  import 'package:cuk_commit/features/matching/widgets/image_gesture_detector.dart';
-  import 'package:cuk_commit/shared/layout/main_layout.dart';
-  import 'package:flutter/material.dart';
-  import 'package:provider/provider.dart';
+import 'package:cuk_commit/core/constants/color_constants.dart';
+import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/sharing_service.dart';
+import 'package:cuk_commit/features/matching/models/match_result.dart';
+import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+import 'package:cuk_commit/features/matching/widgets/image_gesture_detector.dart';
+import 'package:cuk_commit/shared/layout/main_layout.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-  class DiscoverScreen extends StatefulWidget {
-    const DiscoverScreen({super.key});
+class DiscoverScreen extends StatefulWidget {
+  const DiscoverScreen({super.key});
 
-    @override
-    State<DiscoverScreen> createState() => _DiscoverScreenState();
+  @override
+  State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+
+class _DiscoverScreenState extends State<DiscoverScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _scaleAnimation;
+  late PageController _imagePageController;
+  int _currentImagePage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.8).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutQuint),
+    );
+
+    _imagePageController = PageController();
+
+    // Refresh matches when screen loads
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<MatchingProvider>();
+      await provider.loadDiscoverMatches(); // NEW method
+    });
   }
 
-  class _DiscoverScreenState extends State<DiscoverScreen>
-      with SingleTickerProviderStateMixin {
-    late AnimationController _animationController;
-    late Animation<double> _scaleAnimation;
-    late PageController _imagePageController;
-    int _currentImagePage = 0;
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _imagePageController.dispose();
+    super.dispose();
+  }
 
-    @override
-    void initState() {
-      super.initState();
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    // final textColor = isDarkMode ? Colors.white : Colors.black;
+    final matchingProvider = context.watch<MatchingProvider>();
 
-      _animationController = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 500),
-      );
+    Widget bodyContent;
 
-      _scaleAnimation = Tween<double>(begin: 1.0, end: 0.8).animate(
-        CurvedAnimation(parent: _animationController, curve: Curves.easeOutQuint),
-      );
-
-      _imagePageController = PageController();
-
-      // Refresh matches when screen loads
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final provider = context.read<MatchingProvider>();
-        await provider.loadDiscoverMatches(); // NEW method
-      });
-    }
-
-    @override
-    void dispose() {
-      _animationController.dispose();
-      _imagePageController.dispose();
-      super.dispose();
-    }
-
-    @override
-    Widget build(BuildContext context) {
-      final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-      // final textColor = isDarkMode ? Colors.white : Colors.black;
-      final matchingProvider = context.watch<MatchingProvider>();
-
-      Widget bodyContent;
-
-      if (matchingProvider.isLoading) {
-        bodyContent = const Center(child: CircularProgressIndicator());
-      } else if (!matchingProvider.hasMatches) {
-          bodyContent = Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.hourglass_empty, size: 60, color: Colors.grey),
-                SizedBox(height: 16),
-                Text(
-                  "No new matches.\nCome back later.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black,
-                    fontSize: 18,
-                  ),
-                ),
-              ],
+    if (matchingProvider.isLoading) {
+      bodyContent = const Center(child: CircularProgressIndicator());
+    } else if (!matchingProvider.hasMatches) {
+      bodyContent = Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.hourglass_empty, size: 60, color: Colors.grey),
+            SizedBox(height: 16),
+            Text(
+              "No new matches.\nCome back later.",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isDarkMode ? Colors.white : Colors.black,
+                fontSize: 18,
+              ),
             ),
-          );
+          ],
+        ),
+      );
+    } else {
+      final profile = matchingProvider.currentMatch!;
+
+      // Safety check: ensure profile has images
+      if (profile.images.isEmpty) {
+        bodyContent = Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.image_not_supported, size: 60, color: Colors.grey),
+              SizedBox(height: 16),
+              Text(
+                "This profile has no photos",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black,
+                  fontSize: 18,
+                ),
+              ),
+              SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () =>
+                    context.read<MatchingProvider>().dislikeCurrent(),
+                child: Text("Skip"),
+              ),
+            ],
+          ),
+        );
       } else {
-        final profile = matchingProvider.currentMatch!;
         bodyContent = Column(
           children: [
             Expanded(
@@ -103,7 +130,9 @@
                       } else if (result == "dislike") {
                         await context.read<MatchingProvider>().dislikeCurrent();
                       } else if (result == "superlike") {
-                        await context.read<MatchingProvider>().superLikeCurrent();
+                        await context
+                            .read<MatchingProvider>()
+                            .superLikeCurrent();
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -156,7 +185,11 @@
                     },
                     onLongPress: () {
                       //show share options
-                      _showPhotoShareOptions(context, profile, _currentImagePage);
+                      _showPhotoShareOptions(
+                        context,
+                        profile,
+                        _currentImagePage,
+                      );
                     },
                     child: Hero(
                       tag: "profile-${profile.id}-0",
@@ -229,12 +262,16 @@
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
-                                          '${profile.name}, ${profile.program ?? ''} ',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.bold,
+                                        Expanded(
+                                          child: Text(
+                                            '${profile.name}, ${profile.program}',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 28,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                         const SizedBox(width: 8),
@@ -254,6 +291,7 @@
                                         Icon(
                                           Icons.apartment,
                                           color: Colors.white,
+                                          size: 16,
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
@@ -268,16 +306,20 @@
                                     const SizedBox(height: 16),
                                     Text(
                                       profile.bio,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 16,
+                                        fontSize: 15,
                                       ),
                                     ),
                                     const SizedBox(height: 16),
                                     Wrap(
                                       spacing: 8,
                                       runSpacing: 8,
-                                      children: profile.interests.map((interest) {
+                                      children: profile.interests.map((
+                                        interest,
+                                      ) {
                                         return Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
@@ -326,7 +368,9 @@
                                         width:
                                             MediaQuery.of(context).size.width *
                                             0.3,
-                                        height: MediaQuery.of(context).size.height * 0.3,
+                                        height:
+                                            MediaQuery.of(context).size.height *
+                                            0.3,
                                       ),
                                     ),
                                     const Spacer(),
@@ -340,7 +384,9 @@
                                         width:
                                             MediaQuery.of(context).size.width *
                                             0.3,
-                                        height: MediaQuery.of(context).size.height * 0.3,
+                                        height:
+                                            MediaQuery.of(context).size.height *
+                                            0.3,
                                       ),
                                     ),
                                   ],
@@ -366,7 +412,9 @@
                                         shape: BoxShape.circle,
                                         color: _currentImagePage == index
                                             ? Colors.white
-                                            : Colors.white.withValues(alpha: 0.5),
+                                            : Colors.white.withValues(
+                                                alpha: 0.5,
+                                              ),
                                       ),
                                     ),
                                   ),
@@ -444,266 +492,276 @@
           ],
         );
       }
+    }
 
-      final profile = matchingProvider.currentMatch;
+    final profile = matchingProvider.currentMatch;
 
-      return MainLayout(
-        currentIndex: 0,
-        child: Scaffold(
+    return MainLayout(
+      currentIndex: 0,
+      child: Scaffold(
+        backgroundColor: isDarkMode
+            ? AppColors.backgroundDark
+            : Colors.grey.shade50,
+        appBar: AppBar(
           backgroundColor: isDarkMode
               ? AppColors.backgroundDark
               : Colors.grey.shade50,
-          appBar: AppBar(
-            backgroundColor: isDarkMode
-                ? AppColors.backgroundDark
-                : Colors.grey.shade50,
-            elevation: 0,
-            title: Text(
-              "Discover",
+          elevation: 0,
+          title: Text(
+            "Discover",
+            style: TextStyle(
+              color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          actions: [
+            IconButton(
+              onPressed: () {
+                if (profile != null) {
+                  _showShareOptions(context, profile, _currentImagePage);
+                }
+              },
+              icon: Icon(
+                Icons.share,
+                color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+              ),
+            ),
+            // IconButton(
+            //   onPressed: () {
+            //     //navigate to filter screen
+            //   },
+            //   icon: Icon(
+            //     Icons.filter_list_rounded,
+            //     // Icons.tune,
+            //     color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+            //   ),
+            // ),
+          ],
+        ),
+        body: bodyContent,
+      ),
+    );
+  }
+
+  Widget _actionButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onPressed,
+    required bool isDarkMode,
+    double size = 65,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+            spreadRadius: 5,
+          ),
+        ],
+      ),
+      child: Material(
+        color: isDarkMode ? Colors.grey.shade800 : Colors.white,
+        shape: CircleBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: CircleBorder(),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              // color: isDarkMode ? Colors.grey.shade800 : Colors.white,
+            ),
+            child: Icon(icon, color: color, size: size * 0.65),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showShareOptions(
+    BuildContext context,
+    MatchResult profile,
+    int currentImage,
+  ) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Share ${profile.name}'s profile",
               style: TextStyle(
                 color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
-                fontSize: 24,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            actions: [
-              IconButton(
-                onPressed: () {
-                  if (profile != null) {
-                    _showShareOptions(context, profile, _currentImagePage);
-                  }
-                },
-                icon: Icon(
-                  Icons.share,
-                  color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+            const SizedBox(height: 20),
+            ListTile(
+              leading: Icon(
+                Icons.person,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "Share profile info",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
                 ),
               ),
-              // IconButton(
-              //   onPressed: () {
-              //     //navigate to filter screen
-              //   },
-              //   icon: Icon(
-              //     Icons.filter_list_rounded,
-              //     // Icons.tune,
-              //     color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
-              //   ),
-              // ),
-            ],
-          ),
-          body: bodyContent,
-        ),
-      );
-    }
-
-    Widget _actionButton({
-      required IconData icon,
-      required Color color,
-      required VoidCallback onPressed,
-      required bool isDarkMode,
-      double size = 65,
-    }) {
-      return Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-              spreadRadius: 5,
+              onTap: () {
+                Navigator.pop(context);
+                //call sharing service
+                SharingService.shareProfile(context, profile);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.photo,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "Share current photo",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                //call sharing service
+                SharingService.shareImage(
+                  context,
+                  profile.images[currentImage],
+                  "Check out ${profile.name}'s profile",
+                  profile.name,
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.photo_library,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "View all photos",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(
+                  context,
+                  RouteNames.matchDetails,
+                  arguments: profile,
+                );
+              },
             ),
           ],
         ),
-        child: Material(
-          color: isDarkMode ? Colors.grey.shade800 : Colors.white,
-          shape: CircleBorder(),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: CircleBorder(),
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                // color: isDarkMode ? Colors.grey.shade800 : Colors.white,
-              ),
-              child: Icon(icon, color: color, size: size * 0.65),
-            ),
-          ),
-        ),
-      );
-    }
-
-    void _showShareOptions(BuildContext context, MatchResult profile, int currentImage) {
-      final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
-      showModalBottomSheet(
-        context: context,
-        backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (context) => Padding(
-          padding: EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Share ${profile.name}'s profile",
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ListTile(
-                leading: Icon(
-                  Icons.person,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "Share profile info",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  //call sharing service
-                  SharingService.shareProfile(
-                    context,
-                    profile
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.photo,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "Share current photo",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  //call sharing service
-                  SharingService.shareImage(
-                    context,
-                    profile.images[currentImage],
-                    "Check out ${profile.name}'s profile",
-                    profile.name,
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.photo_library,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "View all photos",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushNamed(context, RouteNames.matchDetails, arguments: profile);
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    void _showPhotoShareOptions(
-      BuildContext context,
-      MatchResult profile,
-      int currentImage,
-    ) {
-      final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
-      showModalBottomSheet(
-        context: context,
-        backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (context) => Padding(
-          padding: EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Photo Options",
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ListTile(
-                leading: Icon(
-                  Icons.share,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "Share this photo",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  //call sharing service
-                  SharingService.shareImage(
-                    context,
-                    profile.images[currentImage],
-                    "Check out ${profile.name}'s profile",
-                    profile.name,
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.person,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "View profile details",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushNamed(context, RouteNames.matchDetails, arguments: profile);
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.close,
-                  color: isDarkMode ? Colors.white : Colors.black87,
-                ),
-                title: Text(
-                  "Cancel",
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+      ),
+    );
   }
+
+  void _showPhotoShareOptions(
+    BuildContext context,
+    MatchResult profile,
+    int currentImage,
+  ) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Photo Options",
+              style: TextStyle(
+                color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: Icon(
+                Icons.share,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "Share this photo",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                //call sharing service
+                SharingService.shareImage(
+                  context,
+                  profile.images[currentImage],
+                  "Check out ${profile.name}'s profile",
+                  profile.name,
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.person,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "View profile details",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(
+                  context,
+                  RouteNames.matchDetails,
+                  arguments: profile,
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.close,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
+              title: Text(
+                "Cancel",
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : Colors.black87,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

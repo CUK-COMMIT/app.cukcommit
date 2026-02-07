@@ -51,7 +51,7 @@ class ProfileProvider extends ChangeNotifier {
           notifyListeners();
         }
       } catch (e) {
-        debugPrint('Cache load error: $e');
+        // debugPrint('Cache load error: $e');
       }
 
       // 2. Network Fetch (rebuilds cache)
@@ -66,15 +66,14 @@ class ProfileProvider extends ChangeNotifier {
         await _repository.saveProfileToCache(freshProfile);
         await _repository.savePhotosToCache(user.id, freshPhotos);
       } catch (networkError) {
-        debugPrint('Network error loading profile: $networkError');
+        // debugPrint('Network error loading profile: $networkError');
 
         // Check if this is a "Profile not found" error (new user)
         if (networkError.toString().contains('Profile not found')) {
           // If we have no cached profile either, this is a new user
           if (_profile == null) {
-            _error =
-                'Profile not set up yet. Student Id under verification.';
-            debugPrint("⚠ PROFILE MISSING FOR USER: ${user.id}");
+            _error = 'Profile not set up yet. Student Id under verification.';
+            // debugPrint("⚠ PROFILE MISSING FOR USER: ${user.id}");
             return;
           }
         }
@@ -92,7 +91,7 @@ class ProfileProvider extends ChangeNotifier {
         // If we have profile (from cache), keep showing it.
       }
 
-      print(_photos?.firstOrNull?.url);
+      // print(_photos?.firstOrNull?.url);
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -149,10 +148,10 @@ class ProfileProvider extends ChangeNotifier {
       );
 
       if (res.status != 200) {
-        debugPrint("Embedding update failed: ${res.data}");
+        // debugPrint("Embedding update failed: ${res.data}");
       }
     } catch (e) {
-      debugPrint("Embedding exception: $e");
+      // debugPrint("Embedding exception: $e");
     }
   }
 

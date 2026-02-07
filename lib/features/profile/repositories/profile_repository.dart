@@ -119,7 +119,7 @@ class ProfileRepository {
 
       return await getPhotosFromCache(userId);
     } catch (e) {
-      print('Error fetching user photos: $e');
+      // print('Error fetching user photos: $e');
       return await getPhotosFromCache(userId);
     }
   }
@@ -146,7 +146,7 @@ class ProfileRepository {
             .eq('id', user.id),
       );
     } catch (e) {
-      print('Error updating profile: $e');
+      // print('Error updating profile: $e');
       throw Exception('Failed to update profile');
     }
   }
@@ -161,7 +161,7 @@ class ProfileRepository {
       // Implementation depends on your specific requirements
       await Future.delayed(const Duration(milliseconds: 300));
     } catch (e) {
-      print('Error updating photos: $e');
+      // print('Error updating photos: $e');
       throw Exception('Failed to update photos');
     }
   }
@@ -222,7 +222,7 @@ class ProfileRepository {
       // Sign out the user
       await safeApi(() => _client.auth.signOut());
     } catch (e) {
-      print('Error deleting account: $e');
+      // print('Error deleting account: $e');
       throw Exception('Failed to delete account');
     }
   }
@@ -237,7 +237,7 @@ class ProfileRepository {
         jsonEncode(profile.toMap()),
       );
     } catch (e) {
-      print('Error saving profile to cache: $e');
+      // print('Error saving profile to cache: $e');
     }
   }
 
@@ -248,7 +248,7 @@ class ProfileRepository {
       if (jsonStr == null) return null;
       return ProfileDetails.fromMap(jsonDecode(jsonStr));
     } catch (e) {
-      print('Error fetching profile from cache: $e');
+      // print('Error fetching profile from cache: $e');
       return null;
     }
   }
@@ -272,7 +272,7 @@ class ProfileRepository {
 
       await prefs.setString('cached_photos_$userId', jsonEncode(maps));
     } catch (e) {
-      print('Error saving photos to cache: $e');
+      // print('Error saving photos to cache: $e');
     }
   }
 
@@ -294,7 +294,7 @@ class ProfileRepository {
           )
           .toList();
     } catch (e) {
-      print('Error fetching photos from cache: $e');
+      // print('Error fetching photos from cache: $e');
       return [];
     }
   }
@@ -314,7 +314,7 @@ class ProfileRepository {
       );
       // print("Updated last_seen_at success");
     } catch (e) {
-      print("Error updating last_seen_at: $e");
+      // print("Error updating last_seen_at: $e");
     }
   }
 }

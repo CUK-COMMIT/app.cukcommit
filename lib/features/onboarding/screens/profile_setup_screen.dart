@@ -37,7 +37,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         context.read<OnboardingProvider>().updateName(_userName);
       } else {
         // Optional strict check: if you want to prevent onboarding without name
-        debugPrint("⚠️ ProfileSetupScreen: metadata name missing");
+        // debugPrint("⚠️ ProfileSetupScreen: metadata name missing");
       }
     });
   }

@@ -151,7 +151,7 @@ class ChatProvider with ChangeNotifier {
             callback: (payload) async {
               final m = payload.newRecord;
               if (m == null) return;
-              print('Global Realtime: UPDATE for message ${m['id']}');
+              // print('Global Realtime: UPDATE for message ${m['id']}');
 
               final msgId = m['id'];
               final roomId = m['room_id'] as String?;
@@ -177,9 +177,9 @@ class ChatProvider with ChangeNotifier {
               }
 
               if (isDeletedForEveryone || isDeletedForMe) {
-                print(
-                  'Global Realtime: Message $msgId soft-deleted. Updating user rooms.',
-                );
+                // print(
+                //   'Global Realtime: Message $msgId soft-deleted. Updating user rooms.',
+                // );
                 bool updated = false;
 
                 // 1. Remove from all local message caches (only user's rooms)
@@ -323,11 +323,11 @@ class ChatProvider with ChangeNotifier {
         });
         startPresence();
       } catch (e) {
-        debugPrint("Error merging pending messages: $e");
+        // debugPrint("Error merging pending messages: $e");
       }
     } catch (e) {
       _error = e.toString();
-      debugPrint("chatRooms error: $e");
+      // debugPrint("chatRooms error: $e");
     }
 
     _isLoading = false;
@@ -352,16 +352,16 @@ class ChatProvider with ChangeNotifier {
   Future<void> _flushPendingMessages() async {
     if (_isFlushing || !_isDeviceOnlineLocal()) return;
     _isFlushing = true;
-    print('Provider: Attempting to flush pending messages...');
+    // print('Provider: Attempting to flush pending messages...');
 
     try {
       final pendingRaw = await _repository.getPendingMessages();
       if (pendingRaw.isEmpty) {
-        print('Provider: No pending messages to flush.');
+        // print('Provider: No pending messages to flush.');
         return;
       }
 
-      print('Provider: Found ${pendingRaw.length} pending messages.');
+      // print('Provider: Found ${pendingRaw.length} pending messages.');
 
       for (final item in pendingRaw) {
         final roomId = item['roomId'] as String;
@@ -384,9 +384,9 @@ class ChatProvider with ChangeNotifier {
               lastActivity: msg.timestamp,
             );
           }
-          print('Provider: Sent pending message ${msg.id}');
+          // print('Provider: Sent pending message ${msg.id}');
         } catch (e) {
-          print('Provider: Error sending pending message ${msg.id}: $e');
+          // print('Provider: Error sending pending message ${msg.id}: $e');
           // Stop flushing if network error
           if (_isNetworkError(e)) break;
         }
@@ -458,10 +458,10 @@ class ChatProvider with ChangeNotifier {
       allMsgs.sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
       // MARK AS READ LOCALLY FIRST (instant UI)
-      int markedAsRead = 0;
+      // int markedAsRead = 0;
       final updated = allMsgs.map((m) {
         if (m.senderId != currentUserId && !m.isRead) {
-          markedAsRead++;
+          // markedAsRead++;
           return m.copyWith(isRead: true);
         }
         return m;
@@ -477,9 +477,9 @@ class ChatProvider with ChangeNotifier {
       // Reset unread count in chat list
       final index = _chatRooms.indexWhere((r) => r.id == roomId);
       if (index != -1) {
-        print(
-          'DEBUG loadMessages: Marked $markedAsRead messages as read, setting unread count to 0',
-        );
+        // print(
+        //   'DEBUG loadMessages: Marked $markedAsRead messages as read, setting unread count to 0',
+        // );
         _chatRooms[index] = _chatRooms[index].copyWith(unreadCount: 0);
         notifyListeners();
       }
@@ -528,11 +528,11 @@ class ChatProvider with ChangeNotifier {
   }
 
   Future<void> deleteSelectedForMe() async {
-    print(
-      'Provider: deleteSelectedForMe called. Selected count: ${selectedMessages.length}',
-    );
+    // print(
+    //   'Provider: deleteSelectedForMe called. Selected count: ${selectedMessages.length}',
+    // );
     if (selectedMessages.isEmpty) {
-      print('Provider: No messages selected for deletion');
+      // print('Provider: No messages selected for deletion');
       return;
     }
 
@@ -545,18 +545,18 @@ class ChatProvider with ChangeNotifier {
     final ids = selectedMessages.toList();
     try {
       await _repository.deleteMessagesForMe(ids);
-      print('Provider: Repository deleteMessagesForMe success');
+      // print('Provider: Repository deleteMessagesForMe success');
 
       final roomId = _activeRoomId;
       if (roomId != null) {
         _messages[roomId]?.removeWhere((m) => ids.contains(m.id));
-        print('Provider: Removed deleted messages locally');
+        // print('Provider: Removed deleted messages locally');
       }
 
       clearSelection();
       notifyListeners();
     } catch (e) {
-      print('Provider: Error in deleteSelectedForMe: $e');
+      // print('Provider: Error in deleteSelectedForMe: $e');
       final ids = selectedMessages.toList();
       await _repository.savePendingDelete(ids, false);
     }
@@ -567,13 +567,13 @@ class ChatProvider with ChangeNotifier {
   }
 
   Future<void> unsendSelected() async {
-    print(
-      'Provider: unsendSelected called. Selected count: ${selectedMessages.length}',
-    );
+    // print(
+    //   'Provider: unsendSelected called. Selected count: ${selectedMessages.length}',
+    // );
     if (!canUnsendSelected()) {
-      print(
-        'Provider: canUnsendSelected returned false. Selected count: ${selectedMessages.length}',
-      );
+      // print(
+      //   'Provider: canUnsendSelected returned false. Selected count: ${selectedMessages.length}',
+      // );
       return;
     }
 
@@ -595,9 +595,9 @@ class ChatProvider with ChangeNotifier {
       await safeRequest(() => _repository.unsendMessages(ids));
 
       if (roomId != null) {}
-      print('Provider: Repository unsendMessages success');
+      // print('Provider: Repository unsendMessages success');
     } catch (e) {
-      print('Provider: Error in unsendSelected: $e');
+      // print('Provider: Error in unsendSelected: $e');
       await _repository.savePendingDelete(ids, true);
     }
 
@@ -712,9 +712,9 @@ class ChatProvider with ChangeNotifier {
             callback: (payload) async {
               final m = payload.newRecord;
               if (m == null) return;
-              print(
-                'Provider: Realtime INSERT for message ${m['id']} in room $roomId',
-              );
+              // print(
+              //   'Provider: Realtime INSERT for message ${m['id']} in room $roomId',
+              // );
 
               final roomIdFromMsg = m['room_id'];
 
@@ -772,9 +772,9 @@ class ChatProvider with ChangeNotifier {
                           ? _calcUnread(roomId)
                           : _chatRooms[i].unreadCount);
 
-                print(
-                  'DEBUG: New message in room $roomId, isActiveRoom=$isActiveRoom, isFromOtherUser=$isFromOtherUser, currentUnread=$currentUnread',
-                );
+                // print(
+                //   'DEBUG: New message in room $roomId, isActiveRoom=$isActiveRoom, isFromOtherUser=$isFromOtherUser, currentUnread=$currentUnread',
+                // );
 
                 final room = _chatRooms
                     .removeAt(i)
@@ -803,7 +803,7 @@ class ChatProvider with ChangeNotifier {
               if (m == null) return;
               final msgId = m['id'];
 
-              print('Room Realtime: UPDATE for message $msgId in room $roomId');
+              // print('Room Realtime: UPDATE for message $msgId in room $roomId');
 
               // 1. Handle soft delete updates
               final isDeletedForEveryone = m['deleted_for_everyone'] == true;
@@ -836,9 +836,9 @@ class ChatProvider with ChangeNotifier {
               if (index == -1) return;
 
               if (list[index].isRead != m['is_read']) {
-                print(
-                  'Room Realtime: Message $msgId read status changed to ${m['is_read']}',
-                );
+                // print(
+                //   'Room Realtime: Message $msgId read status changed to ${m['is_read']}',
+                // );
                 list[index] = list[index].copyWith(isRead: m['is_read']);
                 notifyListeners();
               }
@@ -938,7 +938,7 @@ class ChatProvider with ChangeNotifier {
         await _repository.savePendingMessage(tempMsg, roomId);
         // Stays in _messages as optimistic.
       } else {
-        debugPrint("Send failed: $e");
+        // debugPrint("Send failed: $e");
         _error = e.toString();
       }
     }

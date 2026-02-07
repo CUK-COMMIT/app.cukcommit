@@ -62,7 +62,7 @@ Interests: ${match.interests.join(', ')}
                 files.add(XFile(file.path));
               }
             } catch (e) {
-              print('Failed to download image $i: $e');
+              // print('Failed to download image $i: $e');
             }
           }
 
@@ -78,7 +78,7 @@ Interests: ${match.interests.join(', ')}
             return;
           }
         } catch (e) {
-          print('Failed to process images: $e');
+          // print('Failed to process images: $e');
           _dismissDialog(dialogContext);
         }
       }
@@ -138,11 +138,11 @@ Interests: ${match.interests.join(', ')}
 
         throw Exception('Invalid image data received');
       } catch (downloadError) {
-        print('Failed to download image: $downloadError');
+        // print('Failed to download image: $downloadError');
         throw downloadError;
       }
     } catch (e) {
-      print('Error in shareImage: $e');
+      // print('Error in shareImage: $e');
       _dismissDialog(dialogContext);
 
       if (safeContext != null && safeContext.mounted) {
@@ -200,7 +200,7 @@ Interests: ${match.interests.join(', ')}
               files.add(XFile(file.path));
             }
           } catch (e) {
-            print('Failed to download image $i: $e');
+            // print('Failed to download image $i: $e');
           }
         }
 
@@ -217,7 +217,7 @@ Interests: ${match.interests.join(', ')}
           throw Exception('No valid images could be downloaded');
         }
       } catch (e) {
-        print('Failed to process images: $e');
+        // print('Failed to process images: $e');
         throw e;
       }
     } catch (e) {
@@ -328,7 +328,7 @@ ${profileName}'s profile looks great!
         Navigator.pop(dialogKey.currentContext!);
       }
     } catch (e) {
-      print('Error dismissing dialog: $e');
+      // print('Error dismissing dialog: $e');
     }
   }
 
@@ -346,7 +346,7 @@ ${profileName}'s profile looks great!
         );
       }
     } catch (e) {
-      print('Error showing snackbar: $e');
+      // print('Error showing snackbar: $e');
     }
   }
 }

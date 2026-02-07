@@ -405,13 +405,13 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                     label: 'Pass',
                     onTap: () => Navigator.pop(context, 'dislike'),
                   ),
-                  _actionButton(
-                    context: context,
-                    icon: Icons.star_rounded,
-                    color: Colors.amber,
-                    label: 'Super Like',
-                    onTap: () => Navigator.pop(context, 'superlike'),
-                  ),
+                  // _actionButton(
+                  //   context: context,
+                  //   icon: Icons.star_rounded,
+                  //   color: Colors.amber,
+                  //   label: 'Super Like',
+                  //   onTap: () => Navigator.pop(context, 'superlike'),
+                  // ),
                   _actionButton(
                     context: context,
                     icon: Icons.favorite_rounded,

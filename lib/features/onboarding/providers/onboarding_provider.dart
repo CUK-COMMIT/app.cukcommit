@@ -136,7 +136,7 @@ class OnboardingProvider extends ChangeNotifier {
       _interests.addAll(interests);
       notifyListeners();
     } catch (e) {
-      debugPrint("Failed to load interests: $e");
+      // debugPrint("Failed to load interests: $e");
     }
   }
 
@@ -283,7 +283,7 @@ class OnboardingProvider extends ChangeNotifier {
         slotIndex: slotIndex,
       );
     } catch (e) {
-      debugPrint("Remove photo failed: $e");
+      // debugPrint("Remove photo failed: $e");
     }
   }
 

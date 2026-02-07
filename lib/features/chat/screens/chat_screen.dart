@@ -10,6 +10,7 @@ import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 // import 'package:cuk_commit/features/chat/widgets/attachment_options.dart';
 import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_suggestion_widget.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+import 'package:flutter/services.dart';
 // import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 // import 'package:supabase_flutter/supabase_flutter.dart';
@@ -49,26 +50,22 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
 
-    // _mediaHandler = MediaHandler(
-    //   context: context,
-    //   chatRoomId: widget.chatRoom.id,
-    // );
+    provider = context.read<ChatProvider>();
 
-    // final uid = Supabase.instance.client.auth.currentUser!.id;
-
-    // Must be post-frame to ensure context ready
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    Future.microtask(() async {
       await provider.loadMessages(widget.chatRoom.id);
+
+      if (!mounted) return;
+
       provider.enterRoom(widget.chatRoom.id);
 
-      // Delay to ensure the list has rendered item heights
-      Future.delayed(const Duration(milliseconds: 100), () {
-        _jumpToBottom();
-      });
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (mounted) _jumpToBottom();
     });
 
     _messageFocusNode.addListener(_onFocusChange);
   }
+
 
   void _onFocusChange() {
     if (_messageFocusNode.hasFocus) {
@@ -130,9 +127,22 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+
     provider = context.read<ChatProvider>();
-    provider.enterRoom(widget.chatRoom.id);
+
+    // WidgetsBinding.instance.addPostFrameCallback((_) async {
+    //   await provider.loadMessages(widget.chatRoom.id);
+
+      // if (!mounted) return;
+
+      // provider.enterRoom(widget.chatRoom.id);
+
+    //   Future.delayed(const Duration(milliseconds: 100), () {
+    //     if (mounted) _jumpToBottom();
+    //   });
+    // });
   }
+
 
   @override
   void deactivate() {
@@ -142,26 +152,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
-    // final uid = Supabase.instance.client.auth.currentUser!.id;
-
-    // _supabase.from('profiles').update({'active_room_id': null}).eq('id', uid);
-
-    provider.exitRoom();
-    // context.read<ChatProvider>().setActiveRoom(null);
-
-    _messageController.dispose();
-    _scrollController.dispose();
-    _messageFocusNode.removeListener(_onFocusChange);
+    FocusManager.instance.primaryFocus?.unfocus();
+    SystemChannels.textInput.invokeMethod('TextInput.hide');
     _messageFocusNode.dispose();
-
-    // deactivate();
-
-    // for (var controller in _videoControllers.values) {
-    //   controller.dispose();
-    // }
-
+    _messageController.dispose();
     super.dispose();
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -643,6 +641,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 //Text input field
                 Expanded(
                   child: TextField(
+                    autofocus: false,
                     controller: _messageController,
                     focusNode: _messageFocusNode,
                     maxLines: null,
@@ -734,12 +733,15 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_showEmojiPicker) {
         _messageFocusNode.unfocus();
       } else {
-        _messageFocusNode.requestFocus();
+        Future.delayed(const Duration(milliseconds: 50), () {
+          if (mounted) _messageFocusNode.requestFocus();
+        });
       }
     });
   }
 
   void _blockUser() async {
+    if(!context.mounted) return;
     // close bottom sheet
     Navigator.pop(context);
 
@@ -829,6 +831,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _processBlockUser() async {
+    if(!context.mounted) return;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDarkMode ? Colors.white : Colors.black87;
 
@@ -1052,6 +1055,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _reportUser(String reason) async {
+    if(!context.mounted) return;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDarkMode ? Colors.white : Colors.black87;
 
