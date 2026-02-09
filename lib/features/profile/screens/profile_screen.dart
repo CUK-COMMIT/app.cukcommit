@@ -438,6 +438,14 @@ class ProfileScreen extends StatelessWidget {
                           isDarkMode: isDarkMode,
                         ),
 
+                        const SizedBox(height: 8),
+                        _infoItem(
+                          icon: Icons.favorite,
+                          label: "Match Preference",
+                          value: profile.matchPreference ?? "Not specified",
+                          isDarkMode: isDarkMode,
+                        ),
+
                         const SizedBox(height: 32),
 
                         OutlinedButton.icon(

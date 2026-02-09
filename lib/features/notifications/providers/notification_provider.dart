@@ -36,23 +36,29 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   Future<void> markAsRead(String id) async {
+    print("Marking as read (in notification Provider): $id");
     await _repository.markNotificationAsRead(id);
     final i = _notifications.indexWhere((n) => n.id == id);
     if (i != -1) _notifications[i].isRead = true;
+    print("Marked as read (in notification Provider): $id");
     notifyListeners();
   }
 
   Future<void> markAllAsRead() async {
+    print("Marking all as read (in notification Provider)");
     await _repository.markAllNotificationsAsRead();
     for (var n in _notifications) {
       n.isRead = true;
     }
+    print("Marked all as read (in notification Provider)");
     notifyListeners();
   }
 
   Future<void> deleteNotification(String id) async {
+    print("Deleting notification (in notification Provider): $id");
     await _repository.deleteNotification(id);
     _notifications.removeWhere((n) => n.id == id);
+    print("Deleted notification (in notification Provider): $id");
     notifyListeners();
   }
 

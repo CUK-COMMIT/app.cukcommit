@@ -109,12 +109,12 @@ class OnboardingProvider extends ChangeNotifier {
   }
 
   void updateRelationshipGoal(String value) {
-    _relationshipGoal = value.trim();
+    _relationshipGoal = value.trim().isEmpty ? "Not Sure" : value.trim();
     notifyListeners();
   }
 
   void updateMatchPreference(String value) {
-    _matchPreference = value.trim();
+    _matchPreference = value.trim().isEmpty ? "Both" : value.trim();
     notifyListeners();
   }
 
@@ -206,6 +206,17 @@ class OnboardingProvider extends ChangeNotifier {
     _setUploading(true, index: slotIndex);
 
     try {
+      // Delete old file from storage if it exists
+      final oldPath = _photoSlots[slotIndex];
+      if (oldPath != null) {
+        try {
+          await SupabaseStorageService.deleteByPath(oldPath);
+        } catch (e) {
+          // Ignore deletion errors (file might not exist)
+        }
+      }
+
+      // Upload new file
       final path = await SupabaseStorageService.uploadUserPhoto(
         file: file,
         uid: user.id,
@@ -269,19 +280,18 @@ class OnboardingProvider extends ChangeNotifier {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
 
-    final url = _photoSlots[slotIndex];
-    if (url == null) return;
+    final path = _photoSlots[slotIndex];
+    if (path == null) return;
 
     _photoSlots[slotIndex] = null;
     notifyListeners();
 
     try {
+      // Delete from DB first
       await _repository.deletePhotoSlot(slotIndex: slotIndex);
 
-      await SupabaseStorageService.deleteSlot(
-        uid: user.id,
-        slotIndex: slotIndex,
-      );
+      // Delete from storage using exact path
+      await SupabaseStorageService.deleteByPath(path);
     } catch (e) {
       // debugPrint("Remove photo failed: $e");
     }

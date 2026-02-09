@@ -54,7 +54,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     // print("chatRooms: $chatRooms");
     final matchingProvider = Provider.of<MatchingProvider>(context);
 
-    //dummy data for new matches
+    //get data for new matches
     final List<MatchResult> newMatches = matchingProvider.myMatches;
 
     // List<MatchResult> newMatches = matchingProvider.getNewMatches();
@@ -80,6 +80,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
               : Colors.grey.shade50,
           elevation: 0,
           actions: [
+
+            //search matches
+
             // IconButton(
             //   onPressed: () {},
             //   icon: Icon(
@@ -186,7 +189,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       ],
                                     ),
                                     const SizedBox(height: 8),
-                                    Text(match.name),
+                                    Expanded(
+                                      child: Text(
+                                        match.name,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.left,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -201,7 +210,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Center(
                           child: Text(
-                            "No new matches yet. Like or Super Like profiles to start matching!",
+                            "No new matches yet. Like profiles to start matching!",
                             style: TextStyle(
                               color: isDarkMode
                                   ? Colors.grey[400]
@@ -487,11 +496,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                                   MainAxisAlignment
                                                       .spaceBetween,
                                               children: [
-                                                Text(
-                                                  chatRoom.matchName,
-                                                  style: TextStyle(
-                                                    color: isDarkMode
-                                                        ? Colors.white
+                                                Expanded(
+                                                  child: Text(
+                                                    chatRoom.matchName,
+                                                    style: TextStyle(
+                                                      color: isDarkMode
+                                                          ? Colors.white
                                                         : AppColors
                                                               .textPrimaryLight,
                                                     fontSize: 16,
@@ -500,6 +510,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                                         ? FontWeight.bold
                                                         : FontWeight.w500,
                                                   ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                 ),
                                                 ),
                                                 if (chatRoom.lastMessage !=
                                                     null)

@@ -123,13 +123,22 @@ class NotificationsScreen extends StatelessWidget {
                         provider.deleteNotification(notification.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Notification deleted'),
-                            action: SnackBarAction(
-                              label: "Undo",
-                              onPressed: () {
-                                // implement undo functionality if needed
-                              },
+                            content: Text(
+                              'Notification deleted',
+                              style: TextStyle(
+                                color: isDarkMode ? Colors.white : AppColors.primary.withValues(alpha: 0.05),
+                              ),
                             ),
+                            // action: SnackBarAction(
+                            //   label: "Undo",
+                            //   onPressed: () {
+                            //     // implement undo functionality if needed
+                            //   },
+                            // ),
+                            duration: const Duration(seconds: 1),
+                            showCloseIcon: true,
+                            closeIconColor: isDarkMode ? Colors.white : AppColors.primary.withValues(alpha: 0.05),
+                            backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
                           ),
                         );
                       },
@@ -152,7 +161,7 @@ class NotificationsScreen extends StatelessWidget {
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.05),
-                              // spreadRadius: 1,
+                              spreadRadius: 1,
                               blurRadius: 10,
                               offset: const Offset(0, 5),
                             ),
@@ -189,10 +198,10 @@ class NotificationsScreen extends StatelessWidget {
                                   color: isDarkMode
                                       ? Colors.grey.shade400
                                       : Colors.grey.shade700,
-                                  // fontSize: 14,
-                                  // fontWeight: notification.isRead
-                                  //     ? FontWeight.normal
-                                  //     : FontWeight.bold,
+                                  fontSize: 14,
+                                  fontWeight: notification.isRead
+                                      ? FontWeight.normal
+                                      : FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -203,9 +212,9 @@ class NotificationsScreen extends StatelessWidget {
                                       ? Colors.grey.shade500
                                       : Colors.grey.shade600,
                                   fontSize: 12,
-                                  // fontWeight: notification.isRead
-                                  //     ? FontWeight.normal
-                                  //     : FontWeight.bold,
+                                  fontWeight: notification.isRead
+                                      ? FontWeight.normal
+                                      : FontWeight.bold,
                                 ),
                               ),
                             ],
@@ -222,8 +231,12 @@ class NotificationsScreen extends StatelessWidget {
                               : null,
                           onTap: () {
                             // mark as read on tap
-                            if (!notification.isRead) {
-                              provider.markAsRead(notification.id);
+                            try {
+                              if (!notification.isRead) {
+                                provider.markAsRead(notification.id);
+                              }
+                            } catch (e) {
+                              print("Error marking notification as read: $e");
                             }
 
                             // handle notificastion based on type

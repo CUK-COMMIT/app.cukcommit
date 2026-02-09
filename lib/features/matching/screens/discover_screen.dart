@@ -8,6 +8,25 @@ import 'package:cuk_commit/shared/layout/main_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+class DiscoverSwipeLock extends InheritedWidget {
+  final ValueNotifier<bool> lock;
+
+  const DiscoverSwipeLock({
+    super.key,
+    required this.lock,
+    required super.child,
+  });
+
+  static ValueNotifier<bool>? of(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<DiscoverSwipeLock>()
+        ?.lock;
+  }
+
+  @override
+  bool updateShouldNotify(covariant DiscoverSwipeLock oldWidget) => false;
+}
+
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
 
@@ -20,11 +39,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
   late PageController _imagePageController;
+  late ValueNotifier<bool> _swipeLock;
   int _currentImagePage = 0;
+  String? _lastProfileId;
 
   @override
   void initState() {
     super.initState();
+    print("context.read<MatchingProvider>().currentMatch: ${context.read<MatchingProvider>().currentMatch}");
 
     _animationController = AnimationController(
       vsync: this,
@@ -36,6 +58,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     );
 
     _imagePageController = PageController();
+    _swipeLock = ValueNotifier(false);
 
     // Refresh matches when screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -48,6 +71,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   void dispose() {
     _animationController.dispose();
     _imagePageController.dispose();
+    _swipeLock.dispose();
     super.dispose();
   }
 
@@ -56,6 +80,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     // final textColor = isDarkMode ? Colors.white : Colors.black;
     final matchingProvider = context.watch<MatchingProvider>();
+    final currentProfile = matchingProvider.currentMatch;
+    
+
+    if (currentProfile != null && currentProfile.id != _lastProfileId) {
+      _lastProfileId = currentProfile.id;
+      _currentImagePage = 0;
+      if (_imagePageController.hasClients) {
+        _imagePageController.jumpToPage(0);
+      }
+    }
 
     Widget bodyContent;
 
@@ -102,6 +136,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ElevatedButton(
                 onPressed: () =>
                     context.read<MatchingProvider>().dislikeCurrent(),
+
                 child: Text("Skip"),
               ),
             ],
@@ -116,6 +151,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 child: ScaleTransition(
                   scale: _scaleAnimation,
                   child: ImageGestureDetector(
+                    onHorizontalDragStart: (_) => _swipeLock.value = true,
                     onTap: () async {
                       final result = await Navigator.pushNamed(
                         context,
@@ -129,23 +165,23 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                         await context.read<MatchingProvider>().likeCurrent();
                       } else if (result == "dislike") {
                         await context.read<MatchingProvider>().dislikeCurrent();
-                      } else if (result == "superlike") {
-                        await context
-                            .read<MatchingProvider>()
-                            .superLikeCurrent();
-                        if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text("Superlike!"),
-                            backgroundColor: Colors.amber,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            margin: const EdgeInsets.all(10),
-                            duration: const Duration(seconds: 1),
-                          ),
-                        );
+                        // } else if (result == "superlike") {
+                        //   await context
+                        //       .read<MatchingProvider>()
+                        //       .superLikeCurrent();
+                        // if (!mounted) return;
+                        // ScaffoldMessenger.of(context).showSnackBar(
+                        //   SnackBar(
+                        //     content: const Text("Superlike!"),
+                        //     backgroundColor: Colors.amber,
+                        //     behavior: SnackBarBehavior.floating,
+                        //     shape: RoundedRectangleBorder(
+                        //       borderRadius: BorderRadius.circular(16),
+                        //     ),
+                        //     margin: const EdgeInsets.all(10),
+                        //     duration: const Duration(seconds: 1),
+                        //   ),
+                        // );
                       } else if (result == "report") {
                         await context.read<MatchingProvider>().reportCurrent();
                       }
@@ -167,6 +203,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       }
                     },
                     onHorizontalDragEnd: (details) {
+                      _swipeLock.value = false;
                       if (details.primaryVelocity! > 0) {
                         if (_currentImagePage > 0) {
                           _imagePageController.previousPage(
@@ -217,21 +254,30 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             children: [
                               //profile image
                               Positioned.fill(
-                                child: PageView.builder(
-                                  controller: _imagePageController,
-                                  onPageChanged: (index) {
-                                    setState(() {
-                                      _currentImagePage = index;
-                                    });
+                                child: NotificationListener<ScrollNotification>(
+                                  onNotification: (n) {
+                                    if (n is ScrollStartNotification)
+                                      _swipeLock.value = true;
+                                    if (n is ScrollEndNotification)
+                                      _swipeLock.value = false;
+                                    return false;
                                   },
-                                  itemCount: profile.images.length,
+                                  child: PageView.builder(
+                                    controller: _imagePageController,
+                                    onPageChanged: (index) {
+                                      setState(() {
+                                        _currentImagePage = index;
+                                      });
+                                    },
+                                    itemCount: profile.images.length,
 
-                                  itemBuilder: (context, index) {
-                                    return Image.network(
-                                      profile.images[index],
-                                      fit: BoxFit.cover,
-                                    );
-                                  },
+                                    itemBuilder: (context, index) {
+                                      return Image.network(
+                                        profile.images[index],
+                                        fit: BoxFit.cover,
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
 
@@ -264,7 +310,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            '${profile.name}, ${profile.program}',
+                                            '${profile.name}, ${profile.program != null ? profile.program : "Not Specified"}',
                                             style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 28,
@@ -274,15 +320,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          width: 10,
-                                          height: 10,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Colors.green,
-                                          ),
-                                        ),
+                                        // const SizedBox(width: 8),
+                                        // Container(
+                                        //   width: 10,
+                                        //   height: 10,
+                                        //   decoration: BoxDecoration(
+                                        //     shape: BoxShape.circle,
+                                        //     color: Colors.green,
+                                        //   ),
+                                        // ),
                                       ],
                                     ),
                                     const SizedBox(height: 4),
@@ -295,7 +341,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          profile.department,
+                                          '${profile.department != null ? profile.department : "Not Specified"}',
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 16,
@@ -495,51 +541,60 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     }
 
     final profile = matchingProvider.currentMatch;
+    // print(profile.toString());
+    // print(profile?.id);
+    // print(profile?.name);
+    // print(profile?.bio);
+    // print(profile?.images);
+    // print(profile.rollNo);
 
-    return MainLayout(
-      currentIndex: 0,
-      child: Scaffold(
-        backgroundColor: isDarkMode
-            ? AppColors.backgroundDark
-            : Colors.grey.shade50,
-        appBar: AppBar(
+    return DiscoverSwipeLock(
+      lock: _swipeLock,
+      child: MainLayout(
+        currentIndex: 0,
+        child: Scaffold(
           backgroundColor: isDarkMode
               ? AppColors.backgroundDark
               : Colors.grey.shade50,
-          elevation: 0,
-          title: Text(
-            "Discover",
-            style: TextStyle(
-              color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          actions: [
-            IconButton(
-              onPressed: () {
-                if (profile != null) {
-                  _showShareOptions(context, profile, _currentImagePage);
-                }
-              },
-              icon: Icon(
-                Icons.share,
-                color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+          appBar: AppBar(
+            backgroundColor: isDarkMode
+                ? AppColors.backgroundDark
+                : Colors.grey.shade50,
+            elevation: 0,
+            title: Text(
+              "Discover",
+              style: TextStyle(
+                color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            // IconButton(
-            //   onPressed: () {
-            //     //navigate to filter screen
-            //   },
-            //   icon: Icon(
-            //     Icons.filter_list_rounded,
-            //     // Icons.tune,
-            //     color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
-            //   ),
-            // ),
-          ],
+            actions: [
+              IconButton(
+                onPressed: () {
+                  if (profile != null) {
+                    _showShareOptions(context, profile, _currentImagePage);
+                  }
+                },
+                icon: Icon(
+                  Icons.share,
+                  color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+                ),
+              ),
+              // IconButton(
+              //   onPressed: () {
+              //     //navigate to filter screen
+              //   },
+              //   icon: Icon(
+              //     Icons.filter_list_rounded,
+              //     // Icons.tune,
+              //     color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+              //   ),
+              // ),
+            ],
+          ),
+          body: bodyContent,
         ),
-        body: bodyContent,
       ),
     );
   }

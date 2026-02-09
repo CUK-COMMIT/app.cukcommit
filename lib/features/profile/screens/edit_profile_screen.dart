@@ -22,6 +22,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   String? _program;
   String? _year;
+  String? _matchPreference;
 
   final List<String> _years = const ["1st", "2nd", "3rd", "4th", "5th"];
   final List<String> _programs = const ["UG", "PG", "PhD"];
@@ -43,6 +44,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     _program = profile?.program;
     _year = profile?.year;
+    _matchPreference = profile?.matchPreference;
   }
 
   @override
@@ -69,6 +71,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           department: _departmentController.text,
           program: _program ?? '',
           year: _year ?? '',
+          matchPreference: _matchPreference ?? '',
         );
 
         await provider.updateProfileDetails(updatedProfile);
@@ -277,6 +280,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         items: _years,
                         value: _year,
                         onChanged: (val) => setState(() => _year = val),
+                        isDarkMode: isDarkMode,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    _buildCard(
+                      isDarkMode: isDarkMode,
+                      cardColor: cardColor,
+                      child: _buildDropdown(
+                        label: 'Match Preference',
+                        icon: Icons.favorite_border,
+                        items: const ['Male', 'Female', 'Both'],
+                        value: _matchPreference,
+                        onChanged: (val) => setState(() => _matchPreference = val),
                         isDarkMode: isDarkMode,
                       ),
                     ),

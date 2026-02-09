@@ -253,31 +253,39 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
 
                   const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.chatRoom.matchName,
-                        style: TextStyle(
-                          color: isDarkMode
-                              ? Colors.white
-                              : AppColors.textPrimaryLight,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.chatRoom.matchName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDarkMode
+                                ? Colors.white
+                                : AppColors.textPrimaryLight,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      Text(
-                        room.isMatchOnline ? 'Online' : 'Offline',
-                        style: TextStyle(
-                          color: room.isMatchOnline
-                              ? Colors.green
-                              : (isDarkMode
+                        Text(
+                          room.isMatchOnline ? 'Online' : 'Offline',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: room.isMatchOnline
+                                ? Colors.green
+                                : (isDarkMode
                                     ? Colors.grey.shade400
                                     : Colors.grey.shade600),
-                          fontSize: 12,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

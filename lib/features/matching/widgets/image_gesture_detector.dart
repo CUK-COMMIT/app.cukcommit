@@ -6,6 +6,7 @@ class ImageGestureDetector extends StatelessWidget {
   final VoidCallback? onTapLeft;
   final VoidCallback? onTapRight;
   final Function(DragEndDetails)? onHorizontalDragEnd;
+  final Function(DragStartDetails)? onHorizontalDragStart;
   final VoidCallback? onLongPress;
 
   const ImageGestureDetector({
@@ -15,6 +16,7 @@ class ImageGestureDetector extends StatelessWidget {
     this.onTapLeft,
     this.onTapRight,
     this.onHorizontalDragEnd,
+    this.onHorizontalDragStart,
     this.onLongPress,
   });
 
@@ -25,11 +27,12 @@ class ImageGestureDetector extends StatelessWidget {
       // onTapLeft: onTapLeft,
       // onTapRight: onTapRight,
       onHorizontalDragEnd: onHorizontalDragEnd,
+      onHorizontalDragStart: onHorizontalDragStart,
       onLongPress: onLongPress,
       child: Stack(
         children: [
           child,
-          
+
           //left tap area
           Positioned(
             left: 0,
@@ -39,9 +42,7 @@ class ImageGestureDetector extends StatelessWidget {
             child: GestureDetector(
               onTap: onTapLeft,
               behavior: HitTestBehavior.translucent,
-              child: Container(
-                color: Colors.transparent,
-              ),
+              child: Container(color: Colors.transparent),
             ),
           ),
 
@@ -54,14 +55,11 @@ class ImageGestureDetector extends StatelessWidget {
             child: GestureDetector(
               onTap: onTapRight,
               behavior: HitTestBehavior.translucent,
-              child: Container(
-                color: Colors.transparent,
-              ),
+              child: Container(color: Colors.transparent),
             ),
           ),
-          
         ],
       ),
-    );  
+    );
   }
 }

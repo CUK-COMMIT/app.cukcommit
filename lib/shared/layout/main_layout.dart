@@ -1,5 +1,6 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
 import 'package:flutter/material.dart';
 
 class MainLayout extends StatefulWidget {
@@ -17,6 +18,8 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
+  bool _allowSwipe = true;
+
   void _onItemTapped(int index, BuildContext context) {
     if (index == widget.currentIndex) return;
 
@@ -36,18 +39,47 @@ class _MainLayoutState extends State<MainLayout> {
     }
   }
 
+  void _handleSwipe(DragEndDetails details) {
+    final lock = DiscoverSwipeLock.of(context)?.value ?? false;
+    if (lock) return;
+
+    final velocity = details.primaryVelocity ?? 0;
+
+    if (velocity > 250) {
+      final newIndex = (widget.currentIndex - 1).clamp(0, 3);
+      _onItemTapped(newIndex, context);
+  } else if (velocity < -250) {
+    final newIndex = (widget.currentIndex + 1).clamp(0, 3);
+    _onItemTapped(newIndex, context);
+  }
+}
+
+
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: widget.child,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+
+        // lock swipe when inner widgets (like image swipers) are dragging
+        onHorizontalDragStart: (_) => _allowSwipe = true,
+        onHorizontalDragUpdate: (details) {
+          if (details.delta.dx.abs() < details.delta.dy.abs()) {
+            _allowSwipe = false; // vertical scroll → do not trigger page swipe
+          }
+        },
+        onHorizontalDragEnd: _handleSwipe,
+
+        child: widget.child,
+      ),
+
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
-              // spreadRadius: 1,
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -59,7 +91,8 @@ class _MainLayoutState extends State<MainLayout> {
           type: BottomNavigationBarType.fixed,
           backgroundColor: isDarkMode ? AppColors.backgroundDark : Colors.white,
           selectedItemColor: AppColors.primary,
-          unselectedItemColor: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600,
+          unselectedItemColor:
+              isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600,
           showSelectedLabels: true,
           showUnselectedLabels: true,
           selectedLabelStyle: const TextStyle(

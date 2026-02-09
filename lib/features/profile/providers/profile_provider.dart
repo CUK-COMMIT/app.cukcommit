@@ -119,7 +119,8 @@ class ProfileProvider extends ChangeNotifier {
           (oldProfile.bio != details.bio ||
               oldProfile.program != details.program ||
               oldProfile.year != details.year ||
-              oldProfile.relationshipGoal != details.relationshipGoal)) {
+              oldProfile.relationshipGoal != details.relationshipGoal ||
+              oldProfile.matchPreference != details.matchPreference)) {
         await _regenerateEmbedding();
       }
     } catch (e) {

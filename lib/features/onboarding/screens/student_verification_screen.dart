@@ -46,7 +46,26 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   // Examples:
   // 23UMATH002
   // 21UCSE001
-  final RegExp _strictIdReg = RegExp(r'^\d{2}U[A-Z]{3,6}\d{3}$');
+  // 26DPMATH001
+    bool _finalRollValidation(String roll) {
+    if (roll.length < 8) return false;
+
+    final year = int.tryParse(roll.substring(0, 2));
+    if (year == null) return false;
+
+    final currentYear = DateTime.now().year % 100;
+    if (year > currentYear) return false;
+
+    final serial = int.tryParse(roll.substring(roll.length - 3));
+    if (serial == null || serial >= 1000) return false;
+
+    final middle = roll.substring(2, roll.length - 3);
+    if (!RegExp(r'[A-Z]{3,8}').hasMatch(middle)) return false;
+
+    return true;
+  }
+
+
 
   @override
   void initState() {
@@ -98,45 +117,34 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
     });
 
     try {
-      final file = _idImageFile!;
-      final inputImage = InputImage.fromFile(file);
+      final inputImage = InputImage.fromFile(_idImageFile!);
 
-      // 1) barcode scan first (Code128)
-      // final barcodeRoll = await _scanBarcodeRoll(inputImage);
-      // if (barcodeRoll != null) {
-      //   _rollNoController.text = barcodeRoll;
-      // } else {
-      // 2) fallback OCR
       final ocrRoll = await _scanOcrRoll(inputImage);
       if (ocrRoll != null) {
         _rollNoController.text = ocrRoll;
       }
-      // }
 
-      // validate strict
       final roll = _rollNoController.text.trim().toUpperCase();
-      if (roll.isEmpty || !_strictIdReg.hasMatch(roll)) {
+
+      if (!_finalRollValidation(roll)) {
         _rollNoController.text = "";
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Roll number not detected. Try a clearer ID photo."),
-          ),
+          const SnackBar(content: Text("Valid roll number not detected.")),
         );
         return;
       }
 
-      // 3) check if roll exists
       await _checkRollAlreadyExists(roll);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("ID processing failed: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("ID processing failed: $e")));
     } finally {
       if (mounted) setState(() => _processing = false);
     }
   }
+
 
   // Future<String?> _scanBarcodeRoll(InputImage inputImage) async {
   //   try {
@@ -161,61 +169,38 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
   // }
 
   Future<String?> _scanOcrRoll(InputImage inputImage) async {
-    final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
-      final recognizedText = await textRecognizer.processImage(inputImage);
+      final text = await recognizer.processImage(inputImage);
+      final candidate = _extractCandidateIdFromText(text.text);
 
-      // ignore: avoid_print
-      // print("OCR TEXT:\\n${recognizedText.text}");
+      if (candidate.isEmpty) return null;
 
-      final extracted = _extractCandidateIdFromText(recognizedText.text);
-
-      // ignore: avoid_print
-      // print("EXTRACTED ROLL: $extracted");
-
-      if (extracted.isEmpty) return null;
-      if (_strictIdReg.hasMatch(extracted)) return extracted;
-
-      return null;
+      final normalized = _normalizeOcrId(candidate);
+      return _finalRollValidation(normalized) ? normalized : null;
     } finally {
-      await textRecognizer.close();
+      await recognizer.close();
     }
   }
+
 
   String _extractCandidateIdFromText(String text) {
     final up = text.toUpperCase();
 
-    final candidates = <String>[];
+    final matches = RegExp(r'[0-9A-Z]{8,16}').allMatches(up);
 
-    final matches = RegExp(r'[0-9A-Z]{8,14}').allMatches(up);
     for (final m in matches) {
-      final s = (m.group(0) ?? "").trim();
-      if (s.isNotEmpty) candidates.add(s);
-    }
-
-    candidates.add(up.replaceAll(RegExp(r'\s+'), ''));
-
-    for (final c in candidates) {
-      final cleaned = _normalizeOcrId(c);
-
-      final match = _strictIdReg.firstMatch(cleaned);
-      if (match != null) return match.group(0)!;
-
-      final subMatch = RegExp(r'\d{2}U[A-Z]{3,6}\d{3}').firstMatch(cleaned);
-      if (subMatch != null) {
-        final sub = subMatch.group(0)!;
-        if (_strictIdReg.hasMatch(sub)) return sub;
-      }
+      final raw = m.group(0)!.trim();
+      final cleaned = _normalizeOcrId(raw);
+      if (_finalRollValidation(cleaned)) return cleaned;
     }
 
     return "";
   }
 
-  String _normalizeOcrId(String input) {
-    var s = input.toUpperCase();
 
-    s = s.replaceAll(RegExp(r'[^0-9A-Z]'), '');
-    s = s.replaceAll(' ', '');
+  String _normalizeOcrId(String input) {
+    var s = input.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
 
     if (s.length >= 3) {
       final head = s.substring(0, s.length - 3);
@@ -231,10 +216,9 @@ class _StudentVerificationScreenState extends State<StudentVerificationScreen> {
       s = head + tail;
     }
 
-    s = s.replaceAllMapped(RegExp(r'(?<=\d)O|O(?=\d)'), (m) => '0');
-
     return s;
   }
+
 
   Future<void> _checkRollAlreadyExists(String rollNo) async {
     setState(() {

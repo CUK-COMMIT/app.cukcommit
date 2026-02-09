@@ -2,10 +2,12 @@
 import 'package:cuk_commit/core/services/sharing_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constants.dart';
+import '../../icebreaker/models/icebreaker.dart';
+import '../../icebreaker/providers/icebreaker_provider.dart';
 import '../models/match_result.dart';
-// import '../services/sharing_service.dart';
 
 class MatchDetailsScreen extends StatefulWidget {
   final MatchResult match;
@@ -24,6 +26,14 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _currentPage);
+    Future.microtask(() {
+      if (mounted) {
+        Provider.of<IcebreakerProvider>(
+          context,
+          listen: false,
+        ).loadMatchAnswers(widget.match.id);
+      }
+    });
   }
 
   @override
@@ -237,10 +247,13 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        '${widget.match.name}, ${widget.match.program}',
-                        style: textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          '${widget.match.name}, ${widget.match.program != null ? widget.match.program : "Not Specified"}',
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          softWrap: true,
                         ),
                       ),
                       if (widget.match.isOnline) ...[
@@ -274,19 +287,22 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                   Row(
                     children: [
                       Icon(
-                        Icons.location_on,
+                        Icons.calendar_today,
                         size: 18,
                         color: isDarkMode
                             ? Colors.grey.shade400
                             : Colors.grey.shade700,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        widget.match.year,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: isDarkMode
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade700,
+                      Expanded(
+                        child: Text(
+                          widget.match.year,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: isDarkMode
+                                ? Colors.grey.shade400
+                                : Colors.grey.shade700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -389,6 +405,78 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                       );
                     }).toList(),
                   ),
+
+                  const SizedBox(height: 24),
+
+                  Consumer<IcebreakerProvider>(
+                    builder: (context, provider, child) {
+                      final matchAnswers = provider.matchAnswers;
+                      if (matchAnswers.isEmpty) return const SizedBox.shrink();
+
+                      final icebreakers = provider.icebreakers;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Icebreakers',
+                            style: textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ...matchAnswers.entries.map((entry) {
+                            final icebreakerId = entry.key;
+                            final answers = entry.value;
+                            final icebreaker = icebreakers.firstWhere(
+                              (i) => i.id == icebreakerId,
+                              orElse: () => Icebreaker(
+                                id: icebreakerId,
+                                question: 'Question',
+                                category: 'General',
+                              ),
+                            );
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(16),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: isDarkMode
+                                    ? AppColors.primary.withValues(alpha: 0.1)
+                                    : AppColors.primary.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    icebreaker.question,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...answers.map(
+                                    (ans) => Text(
+                                      ans.answer,
+                                      style: textTheme.bodyLarge,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -398,12 +486,14 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _actionButton(
-                    context: context,
-                    icon: Icons.close_rounded,
-                    color: Colors.red,
-                    label: 'Pass',
-                    onTap: () => Navigator.pop(context, 'dislike'),
+                  Expanded(
+                    child: _actionButton(
+                      context: context,
+                      icon: Icons.close_rounded,
+                      color: Colors.red,
+                      label: 'Pass',
+                      onTap: () => Navigator.pop(context, 'dislike'),
+                    ),
                   ),
                   // _actionButton(
                   //   context: context,
@@ -412,12 +502,14 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                   //   label: 'Super Like',
                   //   onTap: () => Navigator.pop(context, 'superlike'),
                   // ),
-                  _actionButton(
-                    context: context,
-                    icon: Icons.favorite_rounded,
-                    color: AppColors.primary,
-                    label: 'Like',
-                    onTap: () => Navigator.pop(context, 'like'),
+                  Expanded(
+                    child: _actionButton(
+                      context: context,
+                      icon: Icons.favorite_rounded,
+                      color: AppColors.primary,
+                      label: 'Like',
+                      onTap: () => Navigator.pop(context, 'like'),
+                    ),
                   ),
                 ],
               ),

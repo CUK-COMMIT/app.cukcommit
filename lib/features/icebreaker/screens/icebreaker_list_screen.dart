@@ -113,9 +113,9 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                         ),
                       ],
                     ),
-                    indicatorSize: TabBarIndicatorSize.label,
+                    indicatorSize: TabBarIndicatorSize.tab,
                     indicatorWeight: 0,
-                    indicatorPadding: EdgeInsets.zero,
+                    indicatorPadding: EdgeInsets.all(2),
                     dividerColor: Colors.transparent,
                     labelColor: Colors.white,
                     unselectedLabelColor: isDarkMode ? Colors.white70 : Colors.black54,
@@ -136,8 +136,8 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                               Icons.not_interested,
                               size: 16,
                               color: _tabController.index == 1
-                                  ? Colors.white
-                                  : (isDarkMode ? Colors.white70 : Colors.black54),
+                                  ? (isDarkMode ? Colors.white54 : Colors.black54)
+                                  : Colors.white,
                             ),
                             SizedBox(width: 6),
                             const Text('Not Answered',),
@@ -153,8 +153,8 @@ class _IcebreakerListScreenState extends State<IcebreakerListScreen> with Single
                               Icons.check_circle_outline,
                               size: 16,
                               color: _tabController.index == 0
-                                  ? Colors.white
-                                  : (isDarkMode ? Colors.white70 : Colors.black54),
+                                  ? (isDarkMode ? Colors.white54 : Colors.black54)
+                                  : Colors.white,
                             ),
                             SizedBox(width: 6),
                             const Text('Answered',),

@@ -34,6 +34,7 @@ class MatchingRepository {
       name,
       bio,
       department,
+      program,
       year,
       gender,
       is_online,
@@ -61,6 +62,7 @@ class MatchingRepository {
       ),
     );
 
+    print(res?.data);
     if (res == null || res.status != 200) {
       throw Exception(res?.data ?? "Match engine failed");
     }

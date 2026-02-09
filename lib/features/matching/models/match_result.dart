@@ -30,7 +30,7 @@ class MatchResult {
     this.badges = const [],
   });
 
-  // ---------------- COPY ----------------
+  //  COPY 
 
   MatchResult copyWith({
     String? id,
@@ -62,50 +62,70 @@ class MatchResult {
     );
   }
 
-  // ---------------- SUPABASE PARSE ----------------
+  //  SUPABASE PARSE 
 
   factory MatchResult.fromSupabase(Map<String, dynamic> map) {
-    final rawPhotos = map['profile_photos'];
-    final images = (rawPhotos is List)
-        ? rawPhotos
-            .map((e) => e is Map<String, dynamic> ? e['url'] : null)
-            .where((u) => u != null)
-            .map((u) {
-              final path = u.toString();
-              if (path.startsWith('http')) return path;
-              return SupabaseStorageService.publicUrl(path);
-            })
-            .toList()
-        : <String>[];
+  //  PHOTOS 
+  final List<String> images = [];
+  final rawPhotos = map['profile_photos'];
 
+  if (rawPhotos is List) {
+    for (final item in rawPhotos) {
+      if (item is Map) {
+        final url = item['url'];
+        if (url != null && url.toString().isNotEmpty) {
+          final path = url.toString();
+          images.add(
+            path.startsWith('http')
+                ? path
+                : SupabaseStorageService.publicUrl(path),
+          );
+        }
+      }
+    }
+  }
+
+  //  INTERESTS 
+    final List<String> interests = [];
     final rawInterests = map['profile_interests'];
-    final interests = (rawInterests is List)
-        ? rawInterests
-            .map((e) => e is Map<String, dynamic> ? e['interest'] : null)
-            .where((x) => x != null)
-            .map((x) => x.toString())
-            .toList()
-        : <String>[];
 
+    if (rawInterests is List) {
+      for (final item in rawInterests) {
+        if (item is Map) {
+          final val = item['interest'];
+          if (val != null && val.toString().isNotEmpty) {
+            interests.add(val.toString());
+          }
+        }
+      }
+    }
+
+    // ONLINE STATUS 
     final bool isOnline =
-        (map['is_online'] as bool?) ?? (map['is_active'] as bool?) ?? false;
+        (map['is_online'] is bool ? map['is_online'] : null) ??
+        (map['is_active'] is bool ? map['is_active'] : null) ??
+        false;
+
+    //  SAFE STRING HELPER 
+    String safeStr(dynamic v) => v == null ? "" : v.toString();
 
     return MatchResult(
-      id: map['id'].toString(),
-      rollNo: (map['roll_no'] ?? "").toString(),
-      name: (map['name'] ?? "").toString(),
+      id: safeStr(map['id']),
+      rollNo: safeStr(map['roll_no']),
+      name: safeStr(map['name']),
       images: images,
-      bio: (map['bio'] ?? "").toString(),
+      bio: safeStr(map['bio']),
       interests: interests,
       isOnline: isOnline,
-      department: (map['department'] ?? "").toString(),
+      department: safeStr(map['department']),
       program: map['program']?.toString(),
-      year: (map['year'] ?? "").toString(),
-      gender: (map['gender'] ?? "both").toString(),
+      year: safeStr(map['year']),
+      gender: safeStr(map['gender']).isEmpty ? "both" : safeStr(map['gender']),
     );
   }
 
-  // ---------------- JSON CACHE SERIALIZATION ----------------
+
+  //  JSON CACHE SERIALIZATION 
 
   factory MatchResult.fromJson(Map<String, dynamic> json) {
     return MatchResult(
@@ -139,7 +159,7 @@ class MatchResult {
     };
   }
 
-  // ---------------- BADGES ----------------
+  //  BADGES 
 
   List<custom_badge.Badge> getPremiumBadges() =>
       badges.where((badge) => badge.isPremium).toList();

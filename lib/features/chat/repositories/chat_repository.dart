@@ -188,7 +188,9 @@ class ChatRepository {
   // ================= SEND TEXT =================
 
   Future<void> sendMessage(ChatMessage msg, String roomId) async {
-    await safeApi(
+
+    try{
+    final res = await safeApi(
       () => Supabase.instance.client.from('messages').insert({
         'room_id': roomId,
         'sender_id': msg.senderId,
@@ -201,7 +203,7 @@ class ChatRepository {
       }),
     );
 
-    await safeApi(
+    final res2 = await safeApi(
       () => Supabase.instance.client
           .from('chat_rooms')
           .update({'last_message_at': DateTime.now().toUtc().toIso8601String()})
@@ -210,7 +212,11 @@ class ChatRepository {
 
     // markMessagesAsRead(roomId, msg.senderId);
 
-    // print("res: $res");
+    print("res: $res");
+    print("res2: $res2");
+  } catch (e) {
+    print("Error: $e");
+  }
   }
 
   // ================= READ RECEIPTS =================

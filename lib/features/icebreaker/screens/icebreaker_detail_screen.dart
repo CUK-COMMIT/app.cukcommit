@@ -304,7 +304,7 @@ class _IcebreakerDetailScreenState extends State<IcebreakerDetailScreen> {
                         child: ElevatedButton(
                           onPressed: _isSubmitting
                               ? null
-                              : () => _submitAnswer(context, provider),
+                              : () => _submitAnswer(context, provider, hasAnswered),
                           child: _isSubmitting
                               ? SizedBox(
                                   width: 24,
@@ -351,6 +351,7 @@ class _IcebreakerDetailScreenState extends State<IcebreakerDetailScreen> {
   Future<void> _submitAnswer(
     BuildContext context,
     IcebreakerProvider provider,
+    bool hasAnswered,
   ) async {
     if (_answerController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -366,11 +367,19 @@ class _IcebreakerDetailScreenState extends State<IcebreakerDetailScreen> {
     });
 
     try {
-      await provider.saveAnswer(
-        widget.icebreaker.id,
-        _answerController.text.trim(),
-        isPublic: _isPublic,
-      );
+      if (hasAnswered) {
+        await provider.updateAnswer(
+          widget.icebreaker.id,
+          _answerController.text.trim(),
+          isPublic: _isPublic,
+        );
+      } else {
+        await provider.saveAnswer(
+          widget.icebreaker.id,
+          _answerController.text.trim(),
+          isPublic: _isPublic,
+        );
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

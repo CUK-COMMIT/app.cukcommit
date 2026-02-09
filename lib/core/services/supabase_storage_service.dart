@@ -20,11 +20,13 @@ class SupabaseStorageService {
     if (slot < 0 || slot >= maxSlots) {
       throw Exception("Invalid slot $slot");
     }
-    return "users/$uid/photos/slot_$slot${_ext(file)}";
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    return "users/$uid/photos/slot_${slot}_$timestamp${_ext(file)}";
   }
 
   static String studentIdPath(String uid, File file) {
-    return "users/$uid/student_verification/id_card${_ext(file)}";
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    return "users/$uid/student_verification/id_card_$timestamp${_ext(file)}";
   }
 
   // ================= UPLOAD =================
@@ -37,11 +39,9 @@ class SupabaseStorageService {
   }) async {
     final path = slotPath(uid, slotIndex, file);
 
-    await _client.storage.from(bucket).upload(
-          path,
-          file,
-          fileOptions: const FileOptions(upsert: true),
-        );
+    await _client.storage
+        .from(bucket)
+        .upload(path, file, fileOptions: const FileOptions(upsert: false));
 
     return path; // IMPORTANT
   }
@@ -52,11 +52,9 @@ class SupabaseStorageService {
   }) async {
     final path = studentIdPath(uid, file);
 
-    await _client.storage.from(bucket).upload(
-          path,
-          file,
-          fileOptions: const FileOptions(upsert: true),
-        );
+    await _client.storage
+        .from(bucket)
+        .upload(path, file, fileOptions: const FileOptions(upsert: false));
 
     return path;
   }
@@ -70,23 +68,8 @@ class SupabaseStorageService {
 
   // ================= DELETE =================
 
-  static Future<void> deleteSlot({
-    required String uid,
-    required int slotIndex,
-  }) async {
-    final base = "users/$uid/photos";
-    await _client.storage.from(bucket).remove([
-      "$base/slot_$slotIndex.jpg",
-      "$base/slot_$slotIndex.png",
-      "$base/slot_$slotIndex.webp",
-    ]);
-  }
-
-  static Future<void> deleteStudentId(String uid) async {
-    await _client.storage.from(bucket).remove([
-      "users/$uid/student_verification/id_card.jpg",
-      "users/$uid/student_verification/id_card.png",
-      "users/$uid/student_verification/id_card.webp",
-    ]);
+  /// Delete file using exact path from database
+  static Future<void> deleteByPath(String path) async {
+    await _client.storage.from(bucket).remove([path]);
   }
 }

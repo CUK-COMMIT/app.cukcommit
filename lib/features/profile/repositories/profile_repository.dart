@@ -140,7 +140,7 @@ class ProfileRepository {
               'department': details.department,
               'program': details.program,
               'year': details.year,
-              'match_preference': details.preferences,
+              'match_preference': details.matchPreference,
               'updated_at': DateTime.now().toIso8601String(),
             })
             .eq('id', user.id),

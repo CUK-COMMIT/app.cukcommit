@@ -373,7 +373,10 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                         backgroundColor: Colors.transparent,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
-                          child: Image.network(SupabaseStorageService.publicUrl(url)  , fit: BoxFit.contain),
+                          child: Image.network(
+                            SupabaseStorageService.publicUrl(url),
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                     );

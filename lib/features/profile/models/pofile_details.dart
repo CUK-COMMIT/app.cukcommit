@@ -11,6 +11,7 @@ class ProfileDetails {
   final String? year;
   final bool isPremium;
   final DateTime joinedAt;
+  final String? matchPreference;
   // final String? studentIdPhotoUrl;
   final Map<String, bool> preferences;
 
@@ -26,6 +27,7 @@ class ProfileDetails {
     required this.program,
     required this.year,
     required this.preferences,
+    required this.matchPreference,
     this.isPremium = false,
     required this.joinedAt,
     // this.studentIdPhotoUrl,
@@ -45,6 +47,7 @@ class ProfileDetails {
       program: map['program'] ?? '',
       year: map['year'] ?? '',
       isPremium: map['is_premium'] ?? false,
+      matchPreference: map['match_preference'] ?? '',
       joinedAt: map['joined_at'] is DateTime
           ? map['joined_at']
           : DateTime.parse(map['joined_at'] ?? DateTime.now().toString()),
@@ -59,6 +62,7 @@ class ProfileDetails {
       'bio': bio,
       'gender': gender,
       'relationship_goal': relationshipGoal,
+      'match_preference': matchPreference,
       'preference': preferences,
       'is_profile_completed': isProfileCompleted,
       'verification_status': verificationStatus,
@@ -85,6 +89,7 @@ class ProfileDetails {
     String? year,
     bool? isPremium,
     DateTime? joinedAt,
+    String? matchPreference,
     // String? studentIdPhotoUrl,
     Map<String, bool>? preferences,
   }) {
@@ -101,6 +106,7 @@ class ProfileDetails {
       year: year ?? this.year,
       isPremium: isPremium ?? this.isPremium,
       joinedAt: joinedAt ?? this.joinedAt,
+      matchPreference: matchPreference ?? this.matchPreference,
       // studentIdPhotoUrl: studentIdPhotoUrl ?? this.studentIdPhotoUrl,
       preferences: preferences ?? this.preferences,
     );
