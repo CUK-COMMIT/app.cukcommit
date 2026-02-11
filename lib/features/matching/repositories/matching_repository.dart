@@ -156,6 +156,7 @@ class MatchingRepository {
     return (profiles as List).map((e) => MatchResult.fromSupabase(e)).toList();
   }
 
+
   Future<void> cacheMatches(List<Map<String, dynamic>> matches) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_matchCacheKey, jsonEncode(matches));

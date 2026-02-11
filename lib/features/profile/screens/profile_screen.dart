@@ -147,8 +147,8 @@ class ProfileScreen extends StatelessWidget {
               ? SupabaseStorageService.publicUrl(primaryPhotoPath)
               : null;
 
-          debugPrint('ProfileScreen: primaryPhotoPath=$primaryPhotoPath');
-          debugPrint('ProfileScreen: primaryPhoto=$primaryPhoto');
+          // debugPrint('ProfileScreen: primaryPhotoPath=$primaryPhotoPath');
+          // debugPrint('ProfileScreen: primaryPhoto=$primaryPhoto');
 
           // print("primaryPhoto: $primaryPhoto");
           // final primaryPhoto = photos.isNotEmpty

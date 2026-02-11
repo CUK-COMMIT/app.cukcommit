@@ -989,7 +989,7 @@ class ChatProvider with ChangeNotifier {
     String matchId,
     String matchName,
     String matchImage,
-    bool isOnline,
+    // bool isOnline,
   ) async {
     final roomId = await safeRequest(
       () => _repository.createRoomIfNotExists(currentUserId, matchId),

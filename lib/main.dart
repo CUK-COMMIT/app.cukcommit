@@ -25,9 +25,10 @@ import 'package:cuk_commit/features/onboarding/repositories/onboarding_repositor
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:cuk_commit/features/profile/repositories/profile_repository.dart';
 
-Future<void> main() async {
-  final navigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // print("🚀 APP START");
 

@@ -34,4 +34,5 @@ class RouteNames {
   static const String matchPreview = '/match-preview';
   static const String icebreakers = '/icebreakers';
   static const String icebreakerDetail = '/icebreaker-detail';
+  static const String matchList = '/match-list';
 }

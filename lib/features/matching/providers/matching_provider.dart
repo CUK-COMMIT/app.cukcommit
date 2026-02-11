@@ -20,6 +20,7 @@ class MatchingProvider extends ChangeNotifier {
   Future<void> _init() async {
     await _loadSavedCriteria();
     await loadDiscoverMatches();
+    // await checkMatchOnlineStatus(currentMatch!.id);
     await _loadExclusiveContent();
   }
 
@@ -174,7 +175,7 @@ class MatchingProvider extends ChangeNotifier {
       _currentMatchIndex = _matches.isEmpty ? 0 : _matches.length - 1;
     }
 
-    // 🔁 AUTO REFILL WHEN CARDS FINISH
+    // AUTO REFILL WHEN CARDS FINISH
     if (_matches.isEmpty) {
       await loadDiscoverMatches();
       return;

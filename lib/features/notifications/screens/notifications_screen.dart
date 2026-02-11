@@ -32,13 +32,26 @@ class NotificationsScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
           actions: [
-            if (provider.unreadCount > 0)
+            // if (provider.unreadCount > 0)
+            //   TextButton(
+            //     onPressed: () {
+            //       provider.markAllAsRead();
+            //     },
+            //     child: Text(
+            //       'Mark all as read',
+            //       style: TextStyle(
+            //         color: AppColors.primary,
+            //         fontWeight: FontWeight.w500,
+            //       ),
+            //     ),
+            //   ),
+            if (provider.notifications.isNotEmpty)
               TextButton(
                 onPressed: () {
-                  provider.markAllAsRead();
+                  provider.deleteAllNotification();
                 },
                 child: Text(
-                  'Mark all as read',
+                  'Delete all',
                   style: TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w500,
@@ -46,6 +59,7 @@ class NotificationsScreen extends StatelessWidget {
                 ),
               ),
           ],
+          
         ),
         body: isLoading
             ? Center(child: CircularProgressIndicator())

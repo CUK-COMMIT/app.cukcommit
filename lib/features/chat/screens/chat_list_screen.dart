@@ -57,7 +57,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
     //get data for new matches
     final List<MatchResult> newMatches = matchingProvider.myMatches;
 
-    // List<MatchResult> newMatches = matchingProvider.getNewMatches();
 
     return MainLayout(
       currentIndex: 1,
@@ -114,8 +113,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ),
                           TextButton(
                             onPressed: () {
-                              // navigates to discover screen to see all potential matches
-                              Navigator.pushNamed(context, RouteNames.discover);
+                              // navigates to Matches List screen to see all potential matches
+                              Navigator.pushNamed(context, RouteNames.matchList);
                             },
                             child: Text(
                               "See All",
@@ -169,23 +168,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                               ? const Icon(Icons.person)
                                               : null,
                                         ),
-                                        if (match.isOnline)
-                                          Positioned(
-                                            right: 0,
-                                            bottom: 0,
-                                            child: Container(
-                                              width: 14,
-                                              height: 14,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Colors.green,
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 2,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                                        // if (match.isOnline)
+                                        //   Positioned(
+                                        //     right: 0,
+                                        //     bottom: 0,
+                                        //     child: Container(
+                                        //       width: 14,
+                                        //       height: 14,
+                                        //       decoration: BoxDecoration(
+                                        //         shape: BoxShape.circle,
+                                        //         color: Colors.green,
+                                        //         border: Border.all(
+                                        //           color: Colors.white,
+                                        //           width: 2,
+                                        //         ),
+                                        //       ),
+                                        //     ),
+                                        //   ),
                                       ],
                                     ),
                                     const SizedBox(height: 8),

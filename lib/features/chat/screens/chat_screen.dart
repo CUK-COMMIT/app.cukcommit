@@ -1047,10 +1047,15 @@ class _ChatScreenState extends State<ChatScreen> {
     );
 
     // close loading dialog
-    Navigator.of(context).pop();
+    if (context.mounted) {
+      Navigator.of(context).pop();
+    }
 
     if (profile != null) {
-      Navigator.pushNamed(context, RouteNames.matchDetails, arguments: profile);
+      Navigator.pushNamed(context, RouteNames.matchDetails, arguments: {
+        'match': profile,
+        'fromChatRoom': true,
+      });
     } else {
       // show error message
       ScaffoldMessenger.of(context).showSnackBar(

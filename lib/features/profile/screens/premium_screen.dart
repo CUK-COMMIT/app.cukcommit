@@ -428,8 +428,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
                                         color: Colors.green,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
-                                      ), // TextStyle
-                                    ), // Text
+                                      ), 
+                                    ),
+                                  ]
+                                  else ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'No savings',
+                                      style: TextStyle(
+                                        color: Colors.redAccent,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ), 
+                                    ),
                                   ],
                                 ],
                               ), // Column

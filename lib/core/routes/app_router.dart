@@ -7,6 +7,7 @@ import 'package:cuk_commit/features/icebreaker/screens/icebreaker_detail_screen.
 import 'package:cuk_commit/features/icebreaker/screens/icebreaker_list_screen.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:cuk_commit/features/matching/screens/match_details_screen.dart';
+import 'package:cuk_commit/features/matching/screens/matches_screen.dart';
 import 'package:cuk_commit/features/notifications/screens/notifications_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/student_verification_screen.dart';
 import 'package:cuk_commit/features/profile/screens/edit_profile_screen.dart';
@@ -141,10 +142,18 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const DiscoverScreen());
 
       case RouteNames.matchDetails:
-        final MatchResult match = settings.arguments as MatchResult;
+        final args = settings.arguments as Map<String, dynamic>?;
+        final MatchResult match = args?['match'] as MatchResult;
+        final bool fromChatRoom = args?['fromChatRoom'] as bool? ?? false;
         return MaterialPageRoute(
-          builder: (_) => MatchDetailsScreen(match: match),
+          builder: (_) => MatchDetailsScreen(
+            match: match,
+            fromChatRoom: fromChatRoom,
+          ),
         );
+
+      case RouteNames.matchList:
+        return MaterialPageRoute(builder: (_) => const MatchesScreen());
 
       case RouteNames.messages:
         return MaterialPageRoute(builder: (_) => const ChatListScreen());

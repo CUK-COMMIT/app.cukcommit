@@ -25,7 +25,7 @@ class NotificationRepository {
   }
 
   Future<void> markNotificationAsRead(String id) async {
-    print("Marking as read (in notification Repository): $id");
+    //print("Marking as read (in notification Repository): $id");
     final res = await safeApi(
       () async => await _client
           .from('notifications')
@@ -33,10 +33,10 @@ class NotificationRepository {
           .eq('id', id),
     );
     if (res == null) {
-      print("Failed to mark as read (in notification Repository): $id");
+      //print("Failed to mark as read (in notification Repository): $id");
       return;
     }
-    print("Marked as read (in notification Repository): $id");
+    //print("Marked as read (in notification Repository): $id");
   }
 
   Future<void> markAllNotificationsAsRead() async {
@@ -48,10 +48,10 @@ class NotificationRepository {
           .eq('user_id', user.id),
     );
     if (res == null) {
-      print("Failed to mark all as read (in notification Repository)");
+      //print("Failed to mark all as read (in notification Repository)");
       return;
     }
-    print("Marked all as read (in notification Repository)");
+    //print("Marked all as read (in notification Repository)");
   }
 
   Future<void> deleteNotification(String id) async {
@@ -59,10 +59,25 @@ class NotificationRepository {
       () async => await _client.from('notifications').delete().eq('id', id),
     );
     if (res == null) {
-      print("Failed to delete notification (in notification Repository): $id");
+      //print("Failed to delete notification (in notification Repository): $id");
       return;
     }
-    print("Deleted notification (in notification Repository): $id");
+    //print("Deleted notification (in notification Repository): $id");
+  }
+
+  Future<void> deleteAllNotifications() async {
+    final user = _client.auth.currentUser!;
+    final res = await safeApi(
+      () async => await _client
+          .from('notifications')
+          .delete()
+          .eq('user_id', user.id),
+    );
+    if (res == null) {
+      //print("Failed to delete all notifications (in notification Repository)");
+      return;
+    }
+    //print("Deleted all notifications (in notification Repository)");
   }
 
   Future<MatchResult?> getMatchByUserId(String id) async {
@@ -95,7 +110,7 @@ class NotificationRepository {
   Future<void> setFcmToken(String token) async {
     final user = _client.auth.currentUser;
     if (user == null) {
-      // print('⚠️ Cannot set FCM token: User not logged in');
+      // //print('⚠️ Cannot set FCM token: User not logged in');
       return;
     }
 
@@ -108,7 +123,7 @@ class NotificationRepository {
           })
           .eq('id', user.id);
 
-      // print('✅ FCM token saved for user: ${user.id}');
+      // //print('✅ FCM token saved for user: ${user.id}');
     });
   }
 }

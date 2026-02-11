@@ -8,7 +8,6 @@ class MatchResult {
   final List<String> images;
   final String bio;
   final List<String> interests;
-  final bool isOnline;
   final String department;
   final String? program;
   final String year;
@@ -22,11 +21,10 @@ class MatchResult {
     required this.images,
     required this.bio,
     required this.interests,
-    required this.isOnline,
     required this.department,
-    this.program,
     required this.year,
     required this.gender,
+    this.program,
     this.badges = const [],
   });
 
@@ -39,7 +37,6 @@ class MatchResult {
     List<String>? images,
     String? bio,
     List<String>? interests,
-    bool? isOnline,
     String? department,
     String? program,
     String? year,
@@ -53,7 +50,6 @@ class MatchResult {
       images: images ?? this.images,
       bio: bio ?? this.bio,
       interests: interests ?? this.interests,
-      isOnline: isOnline ?? this.isOnline,
       department: department ?? this.department,
       program: program ?? this.program,
       year: year ?? this.year,
@@ -100,11 +96,11 @@ class MatchResult {
       }
     }
 
-    // ONLINE STATUS 
-    final bool isOnline =
-        (map['is_online'] is bool ? map['is_online'] : null) ??
-        (map['is_active'] is bool ? map['is_active'] : null) ??
-        false;
+    // // ONLINE STATUS 
+    // final bool isOnline =
+    //     (map['is_online'] is bool ? map['is_online'] : null) ??
+    //     (map['is_active'] is bool ? map['is_active'] : null) ??
+    //     false;
 
     //  SAFE STRING HELPER 
     String safeStr(dynamic v) => v == null ? "" : v.toString();
@@ -116,7 +112,7 @@ class MatchResult {
       images: images,
       bio: safeStr(map['bio']),
       interests: interests,
-      isOnline: isOnline,
+      // isOnline: isOnline,
       department: safeStr(map['department']),
       program: map['program']?.toString(),
       year: safeStr(map['year']),
@@ -135,7 +131,7 @@ class MatchResult {
       images: List<String>.from(json['images']),
       bio: json['bio'],
       interests: List<String>.from(json['interests']),
-      isOnline: json['isOnline'],
+      // isOnline: json['isOnline'],
       department: json['department'],
       program: json['program'],
       year: json['year'],
@@ -151,7 +147,7 @@ class MatchResult {
       'images': images,
       'bio': bio,
       'interests': interests,
-      'isOnline': isOnline,
+      // 'isOnline': isOnline,
       'department': department,
       'program': program,
       'year': year,

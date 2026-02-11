@@ -19,9 +19,7 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> with WidgetsBindingObserver {
 
-
   Timer? _presenceTimer;
-
 
   void _startPresenceHeartbeat() {
     _presenceTimer?.cancel();

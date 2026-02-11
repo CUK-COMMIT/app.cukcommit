@@ -210,7 +210,7 @@ class ChatRepository {
           .eq('id', roomId),
     );
 
-    // markMessagesAsRead(roomId, msg.senderId);
+    markMessagesAsRead(roomId, msg.senderId);
 
     print("res: $res");
     print("res2: $res2");

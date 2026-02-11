@@ -1,5 +1,6 @@
 // matching/screens
 import 'package:cuk_commit/core/services/sharing_service.dart';
+import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -11,8 +12,13 @@ import '../models/match_result.dart';
 
 class MatchDetailsScreen extends StatefulWidget {
   final MatchResult match;
+  final bool fromChatRoom;
 
-  const MatchDetailsScreen({super.key, required this.match});
+  const MatchDetailsScreen({
+    super.key,
+    required this.match,
+    this.fromChatRoom = false,
+  });
 
   @override
   State<MatchDetailsScreen> createState() => _MatchDetailsScreenState();
@@ -32,6 +38,7 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
           context,
           listen: false,
         ).loadMatchAnswers(widget.match.id);
+
       }
     });
   }
@@ -198,43 +205,43 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                   // ),
 
                   // Online status
-                  Positioned(
-                    top: 26,
-                    right: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: widget.match.isOnline
-                                  ? Colors.green
-                                  : Colors.grey,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            widget.match.isOnline ? 'Online' : 'Offline',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // Positioned(
+                  //   top: 26,
+                  //   right: 16,
+                  //   child: Container(
+                  //     padding: const EdgeInsets.symmetric(
+                  //       horizontal: 12,
+                  //       vertical: 6,
+                  //     ),
+                  //     decoration: BoxDecoration(
+                  //       color: Colors.black.withValues(alpha: 0.6),
+                  //       borderRadius: BorderRadius.circular(20),
+                  //     ),
+                  //     child: Row(
+                  //       children: [
+                  //         Container(
+                  //           width: 8,
+                  //           height: 8,
+                  //           decoration: BoxDecoration(
+                  //             color: widget.match.isOnline
+                  //                 ? Colors.green
+                  //                 : Colors.grey,
+                  //             shape: BoxShape.circle,
+                  //           ),
+                  //         ),
+                  //         const SizedBox(width: 6),
+                  //         Text(
+                  //           widget.match.isOnline ? 'Online' : 'Offline',
+                  //           style: const TextStyle(
+                  //             color: Colors.white,
+                  //             fontSize: 12,
+                  //             fontWeight: FontWeight.w500,
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
             ),
@@ -256,17 +263,17 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                           softWrap: true,
                         ),
                       ),
-                      if (widget.match.isOnline) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: const BoxDecoration(
-                            color: Colors.green,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
+                      // if (widget.match.isOnline) ...[
+                      //   const SizedBox(width: 10),
+                      //   Container(
+                      //     width: 10,
+                      //     height: 10,
+                      //     decoration: const BoxDecoration(
+                      //       color: Colors.green,
+                      //       shape: BoxShape.circle,
+                      //     ),
+                      //   ),
+                      // ],
                     ],
                   ),
 
@@ -480,42 +487,41 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                 ],
               ),
             ),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Expanded(
-                    child: _actionButton(
-                      context: context,
-                      icon: Icons.close_rounded,
-                      color: Colors.red,
-                      label: 'Pass',
-                      onTap: () => Navigator.pop(context, 'dislike'),
+            if (!widget.fromChatRoom) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Expanded(
+                      child: _actionButton(
+                        context: context,
+                        icon: Icons.close_rounded,
+                        color: Colors.red,
+                        label: 'Pass',
+                        onTap: () => Navigator.pop(context, 'dislike'),
+                      ),
                     ),
-                  ),
-                  // _actionButton(
-                  //   context: context,
-                  //   icon: Icons.star_rounded,
-                  //   color: Colors.amber,
-                  //   label: 'Super Like',
-                  //   onTap: () => Navigator.pop(context, 'superlike'),
-                  // ),
-                  Expanded(
-                    child: _actionButton(
-                      context: context,
-                      icon: Icons.favorite_rounded,
-                      color: AppColors.primary,
-                      label: 'Like',
-                      onTap: () => Navigator.pop(context, 'like'),
+                    // _actionButton(
+                    //   context: context,
+                    //   icon: Icons.star_rounded,
+                    //   color: Colors.amber,
+                    //   label: 'Super Like',
+                    //   onTap: () => Navigator.pop(context, 'superlike'),
+                    // ),
+                    Expanded(
+                      child: _actionButton(
+                        context: context,
+                        icon: Icons.favorite_rounded,
+                        color: AppColors.primary,
+                        label: 'Like',
+                        onTap: () => Navigator.pop(context, 'like'),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-
-            const SizedBox(height: 20),
+            ],
           ],
         ),
       ),

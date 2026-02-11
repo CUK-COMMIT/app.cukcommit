@@ -156,7 +156,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       final result = await Navigator.pushNamed(
                         context,
                         RouteNames.matchDetails,
-                        arguments: profile,
+                        arguments: {'match': profile, 'fromChatRoom': false},
                       );
 
                       //handle the result

@@ -282,7 +282,7 @@ class MatchPreviewScreen extends StatelessWidget {
             match.id,
             match.name,
             match.images[0],
-            match.isOnline,
+            // match.isOnline,
         );
 
         // close loading indicator
