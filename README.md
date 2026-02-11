@@ -12,7 +12,8 @@ It focuses on **real connections** — relationships, friendships, and meaningfu
 A walkthrough of the app’s core flow and features is available below:
 
 **Demo Video:**
-<video src="demo/CUKCOMMIT_APP_DEMO_01.mp4" controls width="700"></video>
+
+<video src="demo/CUKCOMMIT_APP_DEMO.mp4" controls width="700"></video>
 
 This demo covers:
 
