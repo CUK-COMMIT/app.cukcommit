@@ -7,6 +7,7 @@ import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:cuk_commit/features/updates/providers/updates_provider.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -357,59 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                   TextButton(
                                     onPressed: () async {
-                                      try {
-                                        await safeApi(() async {
-                                          await Supabase.instance.client.auth
-                                              .signOut(
-                                                scope: SignOutScope.global,
-                                              );
-                                        });
-
-                                        // Clear all providers
-                                        context.read<ProfileProvider>().clear();
-                                        await context
-                                            .read<MatchingProvider>()
-                                            .clear();
-                                        await context
-                                            .read<ChatProvider>()
-                                            .clear();
-                                        context
-                                            .read<NotificationProvider>()
-                                            .clear();
-                                        context.read<UpdatesProvider>().clear();
-
-                                        // Remove FCM token mapping
-                                        final userId = Supabase
-                                            .instance
-                                            .client
-                                            .auth
-                                            .currentUser
-                                            ?.id;
-                                        if (userId != null) {
-                                          await Supabase.instance.client
-                                              .from('user_push_tokens')
-                                              .delete()
-                                              .eq('user_id', userId);
-                                        }
-
-                                        // Reset navigation completely
-                                        if (context.mounted) {
-                                          Navigator.of(
-                                            context,
-                                          ).pushNamedAndRemoveUntil(
-                                            RouteNames.login,
-                                            (route) => false,
-                                          );
-                                        }
-                                      } catch (e) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text('Failed to logout'),
-                                          ),
-                                        );
-                                      }
+                                      _signOutUser();
                                     },
                                     child: Text(
                                       'Log Out',
@@ -509,15 +458,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _signOutUser() async {
+    try {
+      await FirebaseMessaging.instance.unsubscribeFromTopic('all');
+      await FirebaseMessaging.instance.deleteToken();
+
+      // Remove FCM token mapping
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId != null) {
+        await Supabase.instance.client
+            .from('user_push_tokens')
+            .delete()
+            .eq('user_id', userId);
+      }
+
+      await safeApi(() async {
+        await Supabase.instance.client.auth.signOut(scope: SignOutScope.global);
+      });
+
+      // Clear all providers
+      context.read<ProfileProvider>().clear();
+      await context.read<MatchingProvider>().clear();
+      await context.read<ChatProvider>().clear();
+      context.read<NotificationProvider>().clear();
+      context.read<UpdatesProvider>().clear();
+
+      // Reset navigation completely
+      if (context.mounted) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          RouteNames.welcome,
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to logout')),
+      );
+    }
+  }
+
   Future<void> _handleAccountDelete() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
+
+    await FirebaseMessaging.instance.deleteToken();
+
+    // Remove FCM token mapping
     if (userId != null) {
+      await Supabase.instance.client
+          .from('user_push_tokens')
+          .delete()
+          .eq('user_id', userId);
+
       await Supabase.instance.client.auth.admin.deleteUser(userId);
     }
 
     Navigator.pushNamedAndRemoveUntil(
       context,
-      RouteNames.login,
+      RouteNames.welcome,
       (route) => false,
     );
   }

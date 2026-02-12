@@ -30,16 +30,16 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // print("🚀 APP START");
+  // print("APP START");
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  // print("🔥 Firebase initialized");
+  // print("Firebase initialized");
 
   await FirebaseMessaging.instance.requestPermission();
-  // print("🔔 Permission: ${settings.authorizationStatus}");
+  // print("Permission: ${settings.authorizationStatus}");
 
   await dotenv.load(fileName: ".env");
-  // print("🌍 Env loaded");
+  // print("Env loaded");
 
   await safeApi(() async {
     await Supabase.initialize(
@@ -48,38 +48,45 @@ Future<void> main() async {
       debug: false,
     );
   });
-  // print("🟢 Supabase initialized");
+  // print("Supabase initialized");
 
   /// Token handling
   FirebaseMessaging.instance.onTokenRefresh.listen(_setFcmToken);
 
-  final token = await FirebaseMessaging.instance.getToken();
-  // print("📱 FCM TOKEN: $token");
-  if (token != null) await _setFcmToken(token);
+  Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+    if (data.event == AuthChangeEvent.signedIn) {
+      final token = await FirebaseMessaging.instance.getToken();
+      // print("FCM TOKEN: $token");
+      if (token != null) await _setFcmToken(token);
+    }
+  }); 
+
 
   /// Foreground message (system WON’T show tray notification)
   FirebaseMessaging.onMessage.listen((message) {
-    // print("📩 FOREGROUND MESSAGE");
+    // print("FOREGROUND MESSAGE");
     // print("Data: ${message.data}");
     // print("Notification: ${message.notification?.title}");
   });
 
   /// App opened from background via notification tap
   FirebaseMessaging.onMessageOpenedApp.listen((message) {
-    // print("📲 Opened from background");
-    handleNotificationNavigation(message.data, navigatorKey);
+    // print("Opened from background");
+    // handleNotificationNavigation(message.data, navigatorKey);
+    handleNotificationTap(message, navigatorKey);
   });
 
   /// App opened from terminated via notification tap
   final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
   if (initialMessage != null) {
-    // print("📲 Opened from terminated");
-    handleNotificationNavigation(initialMessage.data, navigatorKey);
+    // print("Opened from terminated");
+    // handleNotificationNavigation(initialMessage.data, navigatorKey);
+    handleNotificationTap(initialMessage, navigatorKey);
   }
 
   /// Auth listener
   Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-    // print("🔐 Auth event: ${data.event}");
+    // print("Auth event: ${data.event}");
     if (data.event == AuthChangeEvent.passwordRecovery) {
       Future.delayed(const Duration(milliseconds: 500), () {
         navigatorKey.currentState?.pushNamedAndRemoveUntil(
@@ -130,12 +137,11 @@ Future<void> main() async {
   );
 }
 
-void handleNotificationNavigation(
-  Map<String, dynamic> data,
-  GlobalKey<NavigatorState> navigatorKey,
-) {
-  // print("🧭 Navigation payload: $data");
+Future<void> handleNotificationTap(RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) async {
+  final session = Supabase.instance.client.auth.currentSession;
+  if (session == null) return;
 
+  final data = message.data;
   final route = data['route'];
 
   if (route == '/chat') {
@@ -155,13 +161,19 @@ void handleNotificationNavigation(
   }
 }
 
+
 Future<void> _setFcmToken(String token) async {
   try {
-    // print("💾 Saving token...");
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+
+    // DO NOT save token if user is logged out
+    if (user == null) return;
+
     final repo = NotificationRepository();
     await repo.setFcmToken(token);
-    // print("✅ Token saved");
   } catch (e) {
-    // print("❌ Token save failed: $e");
+    // swallow
+    // print("Token save failed: $e");
   }
 }

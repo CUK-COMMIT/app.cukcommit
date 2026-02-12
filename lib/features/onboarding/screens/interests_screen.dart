@@ -220,8 +220,8 @@ class _InterestsScreenState extends State<InterestsScreen> {
                           ? Colors.grey.shade600
                           : Colors.grey.shade500,
                     ),
-                    child: const Text(
-                      "Next",
+                    child: Text(
+                      widget.fromSettings ? AppStrings.save : AppStrings.next,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,

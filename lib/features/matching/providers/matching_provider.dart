@@ -84,7 +84,7 @@ class MatchingProvider extends ChangeNotifier {
       final lastFetch = DateTime.fromMillisecondsSinceEpoch(
         lastFetchMillis,
       ).toLocal();
-      if (now.difference(lastFetch).inMinutes <= 20 && cacheJson != null) {
+      if (now.difference(lastFetch).inMinutes >= 20 && cacheJson != null) {
         _cooldownActive = true;
 
         final decoded = jsonDecode(cacheJson);
@@ -108,7 +108,7 @@ class MatchingProvider extends ChangeNotifier {
         try {
           final results = await _repo.getMatchesFromEngine();
 
-          // print('results $results');
+          print('(Matching Provider) Results: $results');
           if (results.isEmpty) {
             _cooldownActive = true;
             _matches = [];
@@ -128,14 +128,14 @@ class MatchingProvider extends ChangeNotifier {
           }
         } catch (e) {
           _error = e.toString();
-          // print(_error);
+          print('(Matching Provider) Error: $_error');
         }
       }
     } else {
       try {
         final results = await _repo.getMatchesFromEngine();
 
-        print('results $results');
+        print('(Matching Provider) Result: $results');
         if (results.isEmpty) {
           _cooldownActive = true;
           _matches = [];
@@ -152,7 +152,7 @@ class MatchingProvider extends ChangeNotifier {
         }
       } catch (e) {
         _error = e.toString();
-        print(_error);
+        print("Matching provider: $_error");
       }
     }
 

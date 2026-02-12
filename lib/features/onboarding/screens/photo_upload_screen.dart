@@ -300,8 +300,8 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
                           ? Colors.grey.shade600
                           : Colors.grey.shade500,
                     ),
-                    child: const Text(
-                      AppStrings.next,
+                    child: Text(
+                      widget.fromSettings ? AppStrings.save : AppStrings.next,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
