@@ -1,6 +1,6 @@
 // matching/screens
 import 'package:cuk_commit/core/services/sharing_service.dart';
-import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+// import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';

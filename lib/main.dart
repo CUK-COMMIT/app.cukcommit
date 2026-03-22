@@ -1,6 +1,8 @@
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/chat/repositories/chat_repository.dart';
+import 'package:cuk_commit/features/confessions/providers/confession_provider.dart';
+import 'package:cuk_commit/features/confessions/repositories/confession_repository.dart';
 import 'package:cuk_commit/features/icebreaker/providers/icebreaker_provider.dart';
 import 'package:cuk_commit/features/icebreaker/repositories/icebreaker_repository.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
@@ -104,6 +106,7 @@ Future<void> main() async {
   final icebreakerRepository = IcebreakerRepository();
   final notificationRepository = NotificationRepository();
   final updatesRepository = UpdatesRepository();
+  final confessionRepository = ConfessionRepository();
 
   runApp(
     MultiProvider(
@@ -131,6 +134,10 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => UpdatesProvider(repository: updatesRepository),
         ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              ConfessionProvider(repo: confessionRepository),
+        ),
       ],
       child: App(navigatorKey: navigatorKey),
     ),
@@ -138,11 +145,14 @@ Future<void> main() async {
 }
 
 Future<void> handleNotificationTap(RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) async {
+  print("Handle Notifaication called! (main.dart)");
   final session = Supabase.instance.client.auth.currentSession;
   if (session == null) return;
 
   final data = message.data;
+  print("Data: $data");
   final route = data['route'];
+  print("Route: $route");
 
   if (route == '/chat') {
     navigatorKey.currentState?.pushNamed(

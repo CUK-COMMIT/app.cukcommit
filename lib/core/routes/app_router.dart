@@ -1,3 +1,4 @@
+import 'package:cuk_commit/features/confessions/screens/confessions_screen.dart';
 import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/chat/screens/chat_list_screen.dart';
 import 'package:cuk_commit/features/chat/screens/chat_screen.dart';
@@ -169,6 +170,9 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => MatchPreviewScreen(match: match),
         );
+
+      case RouteNames.confessions:
+        return MaterialPageRoute(builder: (_) => const ConfessionsScreen());
 
       case RouteNames.profile:
         return MaterialPageRoute(builder: (_) => const ProfileScreen());

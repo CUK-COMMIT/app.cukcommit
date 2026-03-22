@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/pofile_details.dart';
 import '../models/profile_photo.dart';
@@ -6,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileProvider extends ChangeNotifier {
   final ProfileRepository _repository;
+  StreamSubscription<AuthState>? _authSubscription;
 
   ProfileDetails? _profile;
   List<ProfilePhoto>? _photos = [];
@@ -14,7 +16,25 @@ class ProfileProvider extends ChangeNotifier {
 
   ProfileProvider({required ProfileRepository repository})
     : _repository = repository {
-    _loadUserProfile();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((
+      data,
+    ) {
+      final AuthChangeEvent event = data.event;
+      if (event == AuthChangeEvent.signedIn ||
+          event == AuthChangeEvent.initialSession) {
+        if (data.session != null) {
+          _loadUserProfile();
+        }
+      } else if (event == AuthChangeEvent.signedOut) {
+        clear();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   ProfileDetails? get profileDetails => _profile;
@@ -29,9 +49,13 @@ class ProfileProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
+    // debugPrint("Profile Provider: _loadUserProfile called");
+
     try {
       final user = Supabase.instance.client.auth.currentUser;
+      // debugPrint("Profile Provider: user: $user");
       if (user == null) {
+        // debugPrint("Profile Provider: No user logged in");
         throw Exception('No user logged in');
       }
 
@@ -51,7 +75,7 @@ class ProfileProvider extends ChangeNotifier {
           notifyListeners();
         }
       } catch (e) {
-        // debugPrint('Cache load error: $e');
+        // debugPrint('Profile Provider: Cache load error: $e');
       }
 
       // 2. Network Fetch (rebuilds cache)
@@ -66,14 +90,16 @@ class ProfileProvider extends ChangeNotifier {
         await _repository.saveProfileToCache(freshProfile);
         await _repository.savePhotosToCache(user.id, freshPhotos);
       } catch (networkError) {
-        // debugPrint('Network error loading profile: $networkError');
+        // debugPrint(
+        //   'Profile Provider: Network error loading profile: $networkError',
+        // );
 
         // Check if this is a "Profile not found" error (new user)
         if (networkError.toString().contains('Profile not found')) {
           // If we have no cached profile either, this is a new user
           if (_profile == null) {
             _error = 'Profile not set up yet. Student Id under verification.';
-            // debugPrint("⚠ PROFILE MISSING FOR USER: ${user.id}");
+            // debugPrint("PROFILE MISSING FOR USER: ${user.id}");
             return;
           }
         }
@@ -84,6 +110,7 @@ class ProfileProvider extends ChangeNotifier {
           if (errStr.contains('SocketException') ||
               errStr.contains('ClientException')) {
             _error = 'No internet connection available';
+            // debugPrint("Profile Provider: No internet connection available");
             return;
           }
           rethrow;
@@ -91,12 +118,16 @@ class ProfileProvider extends ChangeNotifier {
         // If we have profile (from cache), keep showing it.
       }
 
-      // print(_photos?.firstOrNull?.url);
+      // debugPrint(
+      //   "Profile Provider: _loadUserProfile _photos: ${_photos?.firstOrNull?.url}",
+      // );
     } catch (e) {
       _error = e.toString();
+      // debugPrint("Profile Provider: Error loading profile: $e");
     } finally {
       _isLoading = false;
       notifyListeners();
+      // debugPrint("Profile Provider: _loadUserProfile finished");
     }
   }
 

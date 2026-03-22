@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/providers/theme_provider.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/shared/layout/main_layout.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
@@ -23,22 +25,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Track loading state for individual settings
   final Map<String, bool> _loadingStates = {};
 
+  List<UserIdentity> _identities = [];
+  bool _isLoadingIdentities = true;
+
   @override
   void initState() {
     super.initState();
+    _fetchIdentities();
 
     // initialize MatchingProvider with ProfileProvider
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final profileProvider = Provider.of<ProfileProvider>(
-        context,
-        listen: false,
-      );
+      Provider.of<ProfileProvider>(context, listen: false);
 
-      final matchingProvider = Provider.of<MatchingProvider>(
-        context,
-        listen: false,
-      );
+      Provider.of<MatchingProvider>(context, listen: false);
     });
+  }
+
+  Future<void> _fetchIdentities() async {
+    try {
+      final identities = await Supabase.instance.client.auth
+          .getUserIdentities();
+      if (mounted) {
+        setState(() {
+          _identities = identities;
+          _isLoadingIdentities = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingIdentities = false;
+        });
+      }
+    }
   }
 
   @override
@@ -57,466 +76,514 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? Colors.grey.shade400
         : Colors.grey.shade600;
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: TextStyle(
-            color: textColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
+    return MainLayout(
+      currentIndex: 3,
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: AppBar(
+          title: Text(
+            'Settings',
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
+          ),
+          backgroundColor: cardColor,
+          elevation: 0,
+          iconTheme: IconThemeData(
+            color: isDarkMode ? Colors.white : Colors.grey.shade800,
           ),
         ),
-        backgroundColor: cardColor,
-        elevation: 0,
-        iconTheme: IconThemeData(
-          color: isDarkMode ? Colors.white : Colors.grey.shade800,
-        ),
-      ),
-      body: provider.isLoading && _loadingStates.isEmpty
-          ? Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              children: [
-                // Account setting section
-                _buildSectionCard(
-                  context,
-                  icon: Icons.person_outlined,
-                  title: 'Account Setting',
-                  isDarkMode: isDarkMode,
-                  cardColor: cardColor,
-                  children: [
-                    _buildSettingItem(
-                      context,
-                      icon: Icons.person_outline,
-                      title: 'Edit Profile',
-                      subtitle: 'Update your profile information',
-                      isDarkMode: isDarkMode,
-                      onTap: () {
-                        // navigate to profile edit screen
-                        Navigator.pushNamed(context, RouteNames.editProfile);
-                      },
-                    ),
-                    _buildDivider(isDarkMode),
-                    _buildSettingItem(
-                      context,
-                      icon: Icons.photo_library_outlined,
-                      title: 'Manage Photos',
-                      subtitle: 'Add, remove or reorder your photos',
-                      isDarkMode: isDarkMode,
-                      onTap: () {
-                        // navigate to photo upload screen with fromSettings flag
-                        Navigator.pushNamed(
-                          context,
-                          RouteNames.photoUpload,
-                          arguments: {'fromSettings': true},
-                        );
-                      },
-                    ),
-                    _buildDivider(isDarkMode),
-                    _buildSettingItem(
-                      context,
-                      icon: Icons.interests_outlined,
-                      title: 'Edit Interests',
-                      subtitle: 'Upadte your interests and hobbies ',
-                      isDarkMode: isDarkMode,
-                      onTap: () {
-                        // navigate to interests screen with fromSettings flag
-                        Navigator.pushNamed(
-                          context,
-                          RouteNames.interests,
-                          arguments: {'fromSettings': true},
-                        );
-                      },
-                    ),
-                    _buildDivider(isDarkMode),
-                    _buildSettingItem(
-                      context,
-                      icon: Icons.diamond_outlined,
-                      title: 'Premium Membership',
-                      subtitle: provider.isPremium
-                          ? 'Your membership is active'
-                          : 'Upgrade to Premium for more features',
-                      isDarkMode: isDarkMode,
-                      onTap: () {
-                        // navigate to premium screen
-                        Navigator.pushNamed(context, RouteNames.premium);
-                      },
-                    ),
+        body: provider.isLoading && _loadingStates.isEmpty
+            ? Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                children: [
+                  // Account setting section
+                  _buildSectionCard(
+                    context,
+                    icon: Icons.person_outlined,
+                    title: 'Account Setting',
+                    isDarkMode: isDarkMode,
+                    cardColor: cardColor,
+                    children: [
+                      _buildSettingItem(
+                        context,
+                        icon: Icons.person_outline,
+                        title: 'Edit Profile',
+                        subtitle: 'Update your profile information',
+                        isDarkMode: isDarkMode,
+                        onTap: () {
+                          // navigate to profile edit screen
+                          Navigator.pushNamed(context, RouteNames.editProfile);
+                        },
+                      ),
+                      _buildDivider(isDarkMode),
+                      _buildSettingItem(
+                        context,
+                        icon: Icons.photo_library_outlined,
+                        title: 'Manage Photos',
+                        subtitle: 'Add, remove or reorder your photos',
+                        isDarkMode: isDarkMode,
+                        onTap: () {
+                          // navigate to photo upload screen with fromSettings flag
+                          Navigator.pushNamed(
+                            context,
+                            RouteNames.photoUpload,
+                            arguments: {'fromSettings': true},
+                          );
+                        },
+                      ),
+                      _buildDivider(isDarkMode),
+                      _buildSettingItem(
+                        context,
+                        icon: Icons.interests_outlined,
+                        title: 'Edit Interests',
+                        subtitle: 'Upadte your interests and hobbies ',
+                        isDarkMode: isDarkMode,
+                        onTap: () {
+                          // navigate to interests screen with fromSettings flag
+                          Navigator.pushNamed(
+                            context,
+                            RouteNames.interests,
+                            arguments: {'fromSettings': true},
+                          );
+                        },
+                      ),
+                      _buildDivider(isDarkMode),
+                      _buildSettingItem(
+                        context,
+                        icon: Icons.diamond_outlined,
+                        title: 'Premium Membership',
+                        subtitle: provider.isPremium
+                            ? 'Your membership is active'
+                            : 'Upgrade to Premium for more features',
+                        isDarkMode: isDarkMode,
+                        onTap: () {
+                          // navigate to premium screen
+                          Navigator.pushNamed(context, RouteNames.premium);
+                        },
+                      ),
 
-                    // const SizedBox(height: 20),
-                    // privacy settings section
-                    // _buildSectionCard(
-                    //   context,
-                    //   icon: Icons.shield_outlined,
-                    //   title: 'Privacy Settings',
-                    //   isDarkMode: isDarkMode,
-                    //   cardColor: cardColor,
-                    //   children: [
-                    //     _buildSwitchItem(
-                    //       key: 'showDepartment',
-                    //       icon: Icons.location_on_outlined,
-                    //       title: 'Show Department',
-                    //       subtitle: 'Allow others to see your department',
-                    //       value: preferences['showDepartment'] ?? true,
-                    //       isLoading: _loadingStates['showDepartment'] ?? false,
-                    //       onChanged: (value) async {
-                    //         await _updatePreference(
-                    //           provider,
-                    //           preferences,
-                    //           'showDepartment',
-                    //           value,
-                    //         );
-                    //       },
-                    //       isDarkMode: isDarkMode,
-                    //     ),
-                    //     _buildDivider(isDarkMode),
-                    //     _buildSwitchItem(
-                    //       key: 'showYear',
-                    //       icon: Icons.calendar_today_outlined,
-                    //       title: 'Show Year',
-                    //       subtitle: 'Display your year on your profile',
-                    //       value: preferences['showYear'] ?? true,
-                    //       isLoading: _loadingStates['showYear'] ?? false,
-                    //       onChanged: (value) async {
-                    //         await _updatePreference(
-                    //           provider,
-                    //           preferences,
-                    //           'showYear',
-                    //           value,
-                    //         );
-                    //       },
-                    //       isDarkMode: isDarkMode,
-                    //     ),
-                    //   ],
-                    // ),
-                    // const SizedBox(height: 20),
-                    // notification settings section
-                    // _buildSectionCard(
-                    //   context,
-                    //   icon: Icons.notifications_outlined,
-                    //   title: 'Notification Settings',
-                    //   isDarkMode: isDarkMode,
-                    //   cardColor: cardColor,
-                    //   children: [
-                    //     _buildSwitchItem(
-                    //       key: 'showNotifications',
-                    //       icon: Icons.notifications_outlined,
-                    //       title: 'Push Notifications',
-                    //       subtitle: 'Recieve notifications for new messages',
-                    //       value: preferences['notications'] ?? true,
-                    //       isLoading: _loadingStates['notications'] ?? false,
-                    //       onChanged: (value) async {
-                    //         await _updatePreference(
-                    //           provider,
-                    //           preferences,
-                    //           'notifications',
-                    //           value,
-                    //         );
-                    //       },
-                    //       isDarkMode: isDarkMode,
-                    //     ),
-                    //     _buildDivider(isDarkMode),
-                    //     _buildSwitchItem(
-                    //       key: 'matchAlerts',
-                    //       icon: Icons.favorite_border,
-                    //       title: 'Match Alerts',
-                    //       subtitle: 'Get notified when you match with someone',
-                    //       value: preferences['matchAlerts'] ?? true,
-                    //       isLoading: _loadingStates['matchAlerts'] ?? false,
-                    //       onChanged: (value) async {
-                    //         await _updatePreference(
-                    //           provider,
-                    //           preferences,
-                    //           'matchAlerts',
-                    //           value,
-                    //         );
-                    //       },
-                    //       isDarkMode: isDarkMode,
-                    //     ),
-                    //     _buildDivider(isDarkMode),
-                    //     _buildSwitchItem(
-                    //       key: 'messageAlerts',
-                    //       icon: Icons.message_outlined,
-                    //       title: 'Message Notifications',
-                    //       subtitle: 'Get notified when you recieve messages',
-                    //       value: preferences['messageAlerts'] ?? true,
-                    //       isLoading: _loadingStates['messageAlerts'] ?? false,
-                    //       onChanged: (value) async {
-                    //         await _updatePreference(
-                    //           provider,
-                    //           preferences,
-                    //           'messageAlerts',
-                    //           value,
-                    //         );
-                    //       },
-                    //       isDarkMode: isDarkMode,
-                    //     ),
-                    //   ],
-                    // ),
-                    const SizedBox(height: 20),
-                    // App Settings section
-                    _buildSectionCard(
-                      context,
-                      icon: Icons.settings_outlined,
-                      title: 'App Settings',
-                      isDarkMode: isDarkMode,
-                      cardColor: cardColor,
-                      children: [
-                        _buildSwitchItem(
-                          key: 'darkMode',
-                          icon: Icons.dark_mode_outlined,
-                          title: 'Dark Mode',
-                          subtitle: 'Toogle between light and dark mode',
-                          value: Provider.of<ThemeProvider>(context).isDarkMode,
-                          isLoading: _loadingStates['darkMode'] ?? true,
-                          onChanged: (value) async {
-                            Provider.of<ThemeProvider>(
+                      // const SizedBox(height: 20),
+                      // privacy settings section
+                      // _buildSectionCard(
+                      //   context,
+                      //   icon: Icons.shield_outlined,
+                      //   title: 'Privacy Settings',
+                      //   isDarkMode: isDarkMode,
+                      //   cardColor: cardColor,
+                      //   children: [
+                      //     _buildSwitchItem(
+                      //       key: 'showDepartment',
+                      //       icon: Icons.location_on_outlined,
+                      //       title: 'Show Department',
+                      //       subtitle: 'Allow others to see your department',
+                      //       value: preferences['showDepartment'] ?? true,
+                      //       isLoading: _loadingStates['showDepartment'] ?? false,
+                      //       onChanged: (value) async {
+                      //         await _updatePreference(
+                      //           provider,
+                      //           preferences,
+                      //           'showDepartment',
+                      //           value,
+                      //         );
+                      //       },
+                      //       isDarkMode: isDarkMode,
+                      //     ),
+                      //     _buildDivider(isDarkMode),
+                      //     _buildSwitchItem(
+                      //       key: 'showYear',
+                      //       icon: Icons.calendar_today_outlined,
+                      //       title: 'Show Year',
+                      //       subtitle: 'Display your year on your profile',
+                      //       value: preferences['showYear'] ?? true,
+                      //       isLoading: _loadingStates['showYear'] ?? false,
+                      //       onChanged: (value) async {
+                      //         await _updatePreference(
+                      //           provider,
+                      //           preferences,
+                      //           'showYear',
+                      //           value,
+                      //         );
+                      //       },
+                      //       isDarkMode: isDarkMode,
+                      //     ),
+                      //   ],
+                      // ),
+                      // const SizedBox(height: 20),
+                      // notification settings section
+                      // _buildSectionCard(
+                      //   context,
+                      //   icon: Icons.notifications_outlined,
+                      //   title: 'Notification Settings',
+                      //   isDarkMode: isDarkMode,
+                      //   cardColor: cardColor,
+                      //   children: [
+                      //     _buildSwitchItem(
+                      //       key: 'showNotifications',
+                      //       icon: Icons.notifications_outlined,
+                      //       title: 'Push Notifications',
+                      //       subtitle: 'Recieve notifications for new messages',
+                      //       value: preferences['notications'] ?? true,
+                      //       isLoading: _loadingStates['notications'] ?? false,
+                      //       onChanged: (value) async {
+                      //         await _updatePreference(
+                      //           provider,
+                      //           preferences,
+                      //           'notifications',
+                      //           value,
+                      //         );
+                      //       },
+                      //       isDarkMode: isDarkMode,
+                      //     ),
+                      //     _buildDivider(isDarkMode),
+                      //     _buildSwitchItem(
+                      //       key: 'matchAlerts',
+                      //       icon: Icons.favorite_border,
+                      //       title: 'Match Alerts',
+                      //       subtitle: 'Get notified when you match with someone',
+                      //       value: preferences['matchAlerts'] ?? true,
+                      //       isLoading: _loadingStates['matchAlerts'] ?? false,
+                      //       onChanged: (value) async {
+                      //         await _updatePreference(
+                      //           provider,
+                      //           preferences,
+                      //           'matchAlerts',
+                      //           value,
+                      //         );
+                      //       },
+                      //       isDarkMode: isDarkMode,
+                      //     ),
+                      //     _buildDivider(isDarkMode),
+                      //     _buildSwitchItem(
+                      //       key: 'messageAlerts',
+                      //       icon: Icons.message_outlined,
+                      //       title: 'Message Notifications',
+                      //       subtitle: 'Get notified when you recieve messages',
+                      //       value: preferences['messageAlerts'] ?? true,
+                      //       isLoading: _loadingStates['messageAlerts'] ?? false,
+                      //       onChanged: (value) async {
+                      //         await _updatePreference(
+                      //           provider,
+                      //           preferences,
+                      //           'messageAlerts',
+                      //           value,
+                      //         );
+                      //       },
+                      //       isDarkMode: isDarkMode,
+                      //     ),
+                      //   ],
+                      // ),
+                      const SizedBox(height: 20),
+
+                      // Linked Accounts section
+                      _buildSectionCard(
+                        context,
+                        icon: Icons.link_outlined,
+                        title: 'Linked Accounts',
+                        isDarkMode: isDarkMode,
+                        cardColor: cardColor,
+                        children: [
+                          if (_isLoadingIdentities)
+                            const Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          else
+                            _buildGoogleLinkItem(isDarkMode),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+                      // App Settings section
+                      _buildSectionCard(
+                        context,
+                        icon: Icons.settings_outlined,
+                        title: 'App Settings',
+                        isDarkMode: isDarkMode,
+                        cardColor: cardColor,
+                        children: [
+                          _buildSwitchItem(
+                            key: 'darkMode',
+                            icon: Icons.dark_mode_outlined,
+                            title: 'Dark Mode',
+                            subtitle: 'Toogle between light and dark mode',
+                            value: Provider.of<ThemeProvider>(
                               context,
-                              listen: false,
-                            ).setDarkMode(value);
-                            await _updatePreference(
-                              provider,
-                              preferences,
-                              'darkMode',
-                              value,
-                            );
-                          },
-                          isDarkMode: isDarkMode,
-                        ),
-                        _buildDivider(isDarkMode),
-                        Consumer<UpdatesProvider>(
-                          builder: (context, updatesProvider, _) {
-                            return _buildSettingItemWithBadge(
-                              context,
-                              icon: Icons.new_releases_outlined,
-                              title: 'App Updates',
-                              subtitle: 'See what\'s new in the app',
-                              badgeCount: updatesProvider.unreadCount,
-                              isDarkMode: isDarkMode,
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  RouteNames.updates,
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // account actions section
-                    _buildSectionCard(
-                      context,
-                      icon: Icons.admin_panel_settings_outlined,
-                      title: 'Account Actions',
-                      isDarkMode: isDarkMode,
-                      cardColor: cardColor,
-                      children: [
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.logout,
-                          title: 'Log Out',
-                          subtitle: 'Sign out of your account',
-                          isDarkMode: isDarkMode,
-                          onTap: () {
-                            // show confirmation dialog
-                            showDialog(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: Text('Logout'),
-                                content: Text(
-                                  'Are you sure you want to logout?',
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ), // RoundedRectangleBorder
-                                backgroundColor: cardColor,
-                                titleTextStyle: TextStyle(
-                                  color: textColor,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ), // TextStyle
-                                contentTextStyle: TextStyle(
-                                  color: subtitleColor,
-                                  fontSize: 16,
-                                ), // TextStyle
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: Text(
-                                      'Cancel',
-                                      style: TextStyle(
-                                        color: isDarkMode
-                                            ? Colors.grey.shade400
-                                            : Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      _signOutUser();
-                                    },
-                                    child: Text(
-                                      'Log Out',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-
-                    _buildDivider(isDarkMode),
-
-                    _buildSettingItem(
-                      context,
-                      icon: Icons.delete_outline,
-                      title: 'Delete Account',
-                      subtitle: 'Permanently delete your account and data',
-                      isDarkMode: isDarkMode,
-                      isDestructive: true,
-                      onTap: () {
-                        // show confirmation dialog
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text('Delete Account'),
-                            content: Text(
-                              'Are you sure you want to delete your account?',
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            backgroundColor: cardColor,
-                            titleTextStyle: TextStyle(
-                              color: Colors.red,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            contentTextStyle: TextStyle(
-                              color: subtitleColor,
-                              fontSize: 16,
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: Text(
-                                  'Cancel',
-                                  style: TextStyle(
-                                    color: isDarkMode
-                                        ? Colors.grey.shade400
-                                        : Colors.grey.shade700,
-                                  ),
-                                ),
-                              ),
-
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(context);
-
-                                  // show success message
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Account deletion requested',
-                                      ),
-                                      backgroundColor: Colors.red.shade800,
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      margin: EdgeInsets.all(16),
-                                    ),
-                                  );
-                                  // Request account deletion and navigate to Login
-                                  _handleAccountDelete();
-                                },
-                                child: Text(
-                                  'Delete',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
+                            ).isDarkMode,
+                            isLoading: _loadingStates['darkMode'] ?? true,
+                            onChanged: (value) async {
+                              Provider.of<ThemeProvider>(
+                                context,
+                                listen: false,
+                              ).setDarkMode(value);
+                              await _updatePreference(
+                                provider,
+                                preferences,
+                                'darkMode',
+                                value,
+                              );
+                            },
+                            isDarkMode: isDarkMode,
                           ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-              ],
-            ),
+                          _buildDivider(isDarkMode),
+                          Consumer<UpdatesProvider>(
+                            builder: (context, updatesProvider, _) {
+                              return _buildSettingItemWithBadge(
+                                context,
+                                icon: Icons.new_releases_outlined,
+                                title: 'App Updates',
+                                subtitle: 'See what\'s new in the app',
+                                badgeCount: updatesProvider.unreadCount,
+                                isDarkMode: isDarkMode,
+                                onTap: () {
+                                  Navigator.pushNamed(
+                                    context,
+                                    RouteNames.updates,
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // account actions section
+                      _buildSectionCard(
+                        context,
+                        icon: Icons.admin_panel_settings_outlined,
+                        title: 'Account Actions',
+                        isDarkMode: isDarkMode,
+                        cardColor: cardColor,
+                        children: [
+                          _buildSettingItem(
+                            context,
+                            icon: Icons.logout,
+                            title: 'Log Out',
+                            subtitle: 'Sign out of your account',
+                            isDarkMode: isDarkMode,
+                            onTap: () {
+                              // show confirmation dialog
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text('Logout'),
+                                  content: Text(
+                                    'Are you sure you want to logout?',
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ), // RoundedRectangleBorder
+                                  backgroundColor: cardColor,
+                                  titleTextStyle: TextStyle(
+                                    color: textColor,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ), // TextStyle
+                                  contentTextStyle: TextStyle(
+                                    color: subtitleColor,
+                                    fontSize: 16,
+                                  ), // TextStyle
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: Text(
+                                        'Cancel',
+                                        style: TextStyle(
+                                          color: isDarkMode
+                                              ? Colors.grey.shade400
+                                              : Colors.grey.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () async {
+                                        _signOutUser();
+                                      },
+                                      child: Text(
+                                        'Log Out',
+                                        style: TextStyle(
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        
+                          _buildSettingItem(
+                            context,
+                            icon: Icons.delete_outline,
+                            title: 'Delete Account',
+                            subtitle: 'Permanently delete your account and data',
+                            isDarkMode: isDarkMode,
+                            isDestructive: true,
+                            onTap: () {
+                              // show confirmation dialog
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text('Delete Account'),
+                                  content: Text(
+                                    'Are you sure you want to delete your account?',
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  backgroundColor: cardColor,
+                                  titleTextStyle: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  contentTextStyle: TextStyle(
+                                    color: subtitleColor,
+                                    fontSize: 16,
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: Text(
+                                        'Cancel',
+                                        style: TextStyle(
+                                          color: isDarkMode
+                                              ? Colors.grey.shade400
+                                              : Colors.grey.shade700,
+                                        ),
+                                      ),
+                                    ),
+
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.pop(context);
+
+                                        // show success message
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Account deletion requested',
+                                            ),
+                                            backgroundColor: Colors.red.shade800,
+                                            behavior: SnackBarBehavior.floating,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(
+                                                10,
+                                              ),
+                                            ),
+                                            margin: EdgeInsets.all(16),
+                                          ),
+                                        );
+                                        // Request account deletion and navigate to Login
+                                        _handleAccountDelete();
+                                      },
+                                      child: Text(
+                                        'Delete',
+                                        style: TextStyle(color: Colors.red),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      _buildDivider(isDarkMode),
+                    ],
+                  ),
+                  const SizedBox(height: 40),
+                ],
+              ),
+      ),
     );
   }
 
   Future<void> _signOutUser() async {
     try {
-      await FirebaseMessaging.instance.unsubscribeFromTopic('all');
-      await FirebaseMessaging.instance.deleteToken();
-
-      // Remove FCM token mapping
+      debugPrint('Signing out user...');
       final userId = Supabase.instance.client.auth.currentUser?.id;
-      if (userId != null) {
-        await Supabase.instance.client
-            .from('user_push_tokens')
-            .delete()
-            .eq('user_id', userId);
-      }
 
+      // Sign out first (invalidates session)
       await safeApi(() async {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.global);
       });
 
-      // Clear all providers
-      context.read<ProfileProvider>().clear();
-      await context.read<MatchingProvider>().clear();
-      await context.read<ChatProvider>().clear();
-      context.read<NotificationProvider>().clear();
-      context.read<UpdatesProvider>().clear();
-
-      // Reset navigation completely
+      // Navigate immediately after session is invalidated
       if (context.mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          RouteNames.welcome,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(RouteNames.welcome, (route) => false);
       }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to logout')),
+
+      // Fire-and-forget cleanup (runs after nav)
+      unawaited(
+        Future(() async {
+          try {
+            await FirebaseMessaging.instance.unsubscribeFromTopic('all');
+            await FirebaseMessaging.instance.deleteToken();
+            if (userId != null) {
+              await Supabase.instance.client
+                  .from('user_push_tokens')
+                  .delete()
+                  .eq('user_id', userId);
+            }
+          } catch (e) {
+            debugPrint('Background cleanup error: $e');
+          }
+        }),
       );
+
+      // Provider clears are cheap/sync, do them after nav too
+      if (mounted) {
+        context.read<ProfileProvider>().clear();
+        context.read<MatchingProvider>().clear();
+        context.read<ChatProvider>().clear();
+        context.read<NotificationProvider>().clear();
+        context.read<UpdatesProvider>().clear();
+      }
+
+    debugPrint("User signed out successfully");
+
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to logout')));
+      }
     }
   }
 
   Future<void> _handleAccountDelete() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
 
-    await FirebaseMessaging.instance.deleteToken();
+    try {
+      await FirebaseMessaging.instance.deleteToken();
 
-    // Remove FCM token mapping
-    if (userId != null) {
-      await Supabase.instance.client
-          .from('user_push_tokens')
-          .delete()
-          .eq('user_id', userId);
+      // Remove FCM token mapping
+      if (userId != null) {
+        await Supabase.instance.client
+            .from('user_push_tokens')
+            .delete()
+            .eq('user_id', userId);
 
-      await Supabase.instance.client.auth.admin.deleteUser(userId);
+        await Supabase.instance.client.auth.admin.deleteUser(userId);
+      }
+    } catch (e) {
+      debugPrint('Account deletion error: $e');
     }
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      RouteNames.welcome,
-      (route) => false,
-    );
+    if (mounted) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RouteNames.welcome,
+        (route) => false,
+      );
+    }
   }
 
   Future<void> _updatePreference(
@@ -540,6 +607,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     // update preferences
     await provider.updatePreferences(boolPreferences);
+  }
+
+  Widget _buildGoogleLinkItem(bool isDarkMode) {
+    // Check if Google is linked
+    final isGoogleLinked = _identities.any(
+      (identity) => identity.provider == 'google',
+    );
+
+    return _buildSettingItem(
+      context,
+      icon: Icons.g_mobiledata_rounded,
+      title: 'Google Account',
+      subtitle: isGoogleLinked ? 'Connected' : 'Not Connected',
+      isDarkMode: isDarkMode,
+      onTap: () async {
+        if (isGoogleLinked) {
+          // unlink
+          if (_identities.length < 2) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'You must have at least one other linked identity to unlink Google.',
+                ),
+              ),
+            );
+            return;
+          }
+
+          try {
+            final googleIdentity = _identities.singleWhere(
+              (identity) => identity.provider == 'google',
+            );
+            await Supabase.instance.client.auth.unlinkIdentity(googleIdentity);
+            await _fetchIdentities();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Google account unlinked')),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Failed to unlink: $e')));
+            }
+          }
+        } else {
+          // link
+          try {
+            final success = await Supabase.instance.client.auth.linkIdentity(
+              OAuthProvider.google,
+              redirectTo: "com.app.cukcommit://login-callback/",
+            );
+            if (success) {
+              await _fetchIdentities();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Google account linked')),
+                );
+              }
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Failed to link: $e')));
+            }
+          }
+        }
+      },
+    );
   }
 
   Widget _buildSwitchItem({

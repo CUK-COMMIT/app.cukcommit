@@ -3,6 +3,7 @@ import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ForgetPasswordScreen extends StatefulWidget {
   const ForgetPasswordScreen({super.key});
@@ -62,9 +63,9 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to send reset link: $e")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Failed to send reset link: $e")));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -86,9 +87,7 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode =
-        MediaQuery.of(context).platformBrightness == Brightness.dark;
-
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDarkMode ? Colors.white : Colors.black;
 
     return Scaffold(
@@ -277,7 +276,10 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
 
                 Center(
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      // Show dialog to contanct support or better send an email to support care
+                      _reportProblem();
+                    },
                     child: Text(
                       "Need Help? Contact Support",
                       style: TextStyle(
@@ -297,4 +299,51 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
       ),
     );
   }
+
+  void _reportProblem() {
+    final userEmail = _emailController.text.trim();
+
+    final subject = Uri.encodeComponent(
+      "Issue: Forgot Password - CUK Commit App",
+    );
+
+    final body = Uri.encodeComponent(
+      "Hello Team,\n\n"
+      "I am facing an issue with the Forgot Password feature.\n\n"
+      "User Email: $userEmail\n\n"
+      "Please find the screenshot attached.\n\n"
+      "Regards,\n$userEmail",
+    );
+
+    final Uri emailUri = Uri.parse(
+      "mailto:cukcommit@gmail.com?subject=$subject&body=$body",
+    );
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Report Problem"),
+        content: Text(
+          "You can report this issue directly via email.\n\n"
+          "Your Email: $userEmail\n\n"
+          "This will open your mail app with details prefilled.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (await canLaunchUrl(emailUri)) {
+                await launchUrl(emailUri);
+              }
+              Navigator.pop(context);
+            },
+            child: const Text("Send Email"),
+          ),
+        ],
+      ),
+    );
+  } 
 }

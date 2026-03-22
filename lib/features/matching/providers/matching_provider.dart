@@ -7,7 +7,7 @@ import '../models/exclusive_content.dart';
 import '../models/match_criteria.dart';
 import '../models/match_result.dart';
 import '../repositories/matching_repository.dart';
-import '../models/badge.dart';
+// import '../models/badge.dart';
 
 class MatchingProvider extends ChangeNotifier {
   final MatchingRepository _repo;

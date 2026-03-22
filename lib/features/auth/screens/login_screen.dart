@@ -176,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Icon(
                         Icons.favorite,
                         color: AppColors.primary,
-                        size: 40,
+                        size: 50,
                       ),
                     ),
                   ),

@@ -47,7 +47,7 @@ class ChatRepository {
           .order('last_message_at', ascending: false),
     );
 
-    if (res == null) return [];
+    if (res == null) throw Exception('Network');
 
     return (res as List)
         .map((room) {

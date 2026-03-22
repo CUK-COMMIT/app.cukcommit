@@ -56,6 +56,7 @@ class ChatProvider with ChangeNotifier {
         startPresence();
         // Give a tiny moment for network to stabilize
         Future.delayed(const Duration(seconds: 1), () {
+          refreshChatRooms();
           _flushPendingMessages();
           _flushPendingDeletes();
         });
@@ -78,6 +79,7 @@ class ChatProvider with ChangeNotifier {
   Map<String, List<ChatMessage>> get messages => _messages;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  int get totalUnreadCount => _chatRooms.fold(0, (sum, room) => sum + room.unreadCount);
 
   Set<String> selectedMessages = {};
 
@@ -150,7 +152,7 @@ class ChatProvider with ChangeNotifier {
             table: 'messages',
             callback: (payload) async {
               final m = payload.newRecord;
-              if (m == null) return;
+              // if (m == null) return;
               // print('Global Realtime: UPDATE for message ${m['id']}');
 
               final msgId = m['id'];
@@ -231,7 +233,7 @@ class ChatProvider with ChangeNotifier {
             table: 'profiles',
             callback: (payload) {
               final newRecord = payload.newRecord;
-              if (newRecord == null) return;
+              // if (newRecord == null) return;
               final userId = newRecord['id'];
 
               // FILTER: Only process if this user is a match in one of the current user's rooms
@@ -289,6 +291,8 @@ class ChatProvider with ChangeNotifier {
 
       if (rooms != null) {
         _chatRooms = rooms;
+      } else {
+        _error = 'No internet connection';
       }
 
       // ... same merge logic as before ...
@@ -711,12 +715,12 @@ class ChatProvider with ChangeNotifier {
             ),
             callback: (payload) async {
               final m = payload.newRecord;
-              if (m == null) return;
+              // if (m == null) return;
               // print(
               //   'Provider: Realtime INSERT for message ${m['id']} in room $roomId',
               // );
 
-              final roomIdFromMsg = m['room_id'];
+              // final roomIdFromMsg = m['room_id'];
 
               final msg = ChatMessage(
                 id: m['id'],
@@ -800,7 +804,7 @@ class ChatProvider with ChangeNotifier {
             ),
             callback: (payload) async {
               final m = payload.newRecord;
-              if (m == null) return;
+              // if (m == null) return;
               final msgId = m['id'];
 
               // print('Room Realtime: UPDATE for message $msgId in room $roomId');

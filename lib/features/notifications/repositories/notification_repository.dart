@@ -59,25 +59,23 @@ class NotificationRepository {
       () async => await _client.from('notifications').delete().eq('id', id),
     );
     if (res == null) {
-      //print("Failed to delete notification (in notification Repository): $id");
+      print("Failed to delete notification (in notification Repository): $id");
       return;
     }
-    //print("Deleted notification (in notification Repository): $id");
+    print("Deleted notification (in notification Repository): $id");
   }
 
   Future<void> deleteAllNotifications() async {
     final user = _client.auth.currentUser!;
     final res = await safeApi(
-      () async => await _client
-          .from('notifications')
-          .delete()
-          .eq('user_id', user.id),
+      () async =>
+          await _client.from('notifications').delete().eq('user_id', user.id),
     );
     if (res == null) {
-      //print("Failed to delete all notifications (in notification Repository)");
+      print("Failed to delete all notifications (in notification Repository)");
       return;
     }
-    //print("Deleted all notifications (in notification Repository)");
+    print("Deleted all notifications (in notification Repository)");
   }
 
   Future<MatchResult?> getMatchByUserId(String id) async {

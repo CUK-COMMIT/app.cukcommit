@@ -35,9 +35,10 @@ class WelcomeScreen extends StatelessWidget {
                     Text(
                       AppStrings.welcome,
                       style: AppTextStyles.bodyLargeLight.copyWith(
-                        color: isDarkMode ? Colors.white : Colors.black,
-                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
                         letterSpacing: 0.5,
+                        fontSize: 20,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -45,7 +46,7 @@ class WelcomeScreen extends StatelessWidget {
                     Text(
                       AppStrings.findYourMatch,
                       style: AppTextStyles.bodyLargeLight.copyWith(
-                        color: isDarkMode ? Colors.white70 : Colors.black87,
+                        color: Colors.white,
                         fontWeight: FontWeight.w400,
                         letterSpacing: 0.25,
                       ),
@@ -66,9 +67,7 @@ class WelcomeScreen extends StatelessWidget {
                             child: Icon(
                               Icons.image_not_supported,
                               size: 64,
-                              color: isDarkMode
-                                  ? Colors.white38
-                                  : Colors.black38,
+                              color: Colors.white,
                             ),
                           );
                         },
@@ -141,7 +140,7 @@ class WelcomeScreen extends StatelessWidget {
                         child: Text(
                           "Already have an account? Log In",
                           style: AppTextStyles.buttonLarge.copyWith(
-                            color: isDarkMode ? Colors.white70 : Colors.black87,
+                            color:Colors.white70,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

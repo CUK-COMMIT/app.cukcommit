@@ -113,7 +113,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     final textColor = isDarkMode ? Colors.white : AppColors.textPrimaryLight;
 
-    final hintColor = isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600;
+    // final hintColor = isDarkMode ? Colors.grey.shade500 : Colors.grey.shade600;
 
     return Scaffold(
       backgroundColor: backgroundColor,

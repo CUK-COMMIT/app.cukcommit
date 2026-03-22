@@ -65,7 +65,7 @@ dependencies:
   flutter_launcher_icons: ^0.14.1
   dropdown_button2: ^2.3.9
   supabase_flutter: ^2.6.0
-  # timeago: ^3.1.0
+  timeago: ^3.6.0
   path: ^1.9.0
   flutter_image_compress: ^2.3.0
   flutter_dotenv: ^6.0.0
@@ -77,6 +77,8 @@ dependencies:
   libsignal_protocol_dart: ^0.6.0
   flutter_secure_storage: ^9.0.0
   cryptography: ^2.5.0
+  sign_in_with_apple: ^7.0.1
+  crypto: ^3.0.7
 
 flutter_launcher_icons:
   android: true
@@ -115,6 +117,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    - assets/icons/
     - .env
 
     

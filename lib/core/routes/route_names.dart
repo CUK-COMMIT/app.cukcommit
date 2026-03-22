@@ -21,6 +21,7 @@ class RouteNames {
   static const String discover = '/discover';
   static const String matchDetails = '/match-details';
   static const String profile = '/profile';
+  static const String confessions = '/confessions';
   static const String messages = '/messages';
   static const String chat = '/chat';
   static const String notifications = '/notification';

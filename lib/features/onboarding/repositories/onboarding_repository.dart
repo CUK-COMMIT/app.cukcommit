@@ -224,13 +224,14 @@ class OnboardingRepository {
         .toList();
 
     // delete old
-    await safeApi(
+    final  res = await safeApi(
       () => _client.from("profile_interests").delete().eq("user_id", user.id),
     );
 
+    print("delete res: $res");
     // insert new
     if (cleaned.isNotEmpty) {
-      await safeApi(
+      final res2 = await safeApi(
         () => _client
             .from("profile_interests")
             .insert(
@@ -239,6 +240,7 @@ class OnboardingRepository {
                   .toList(),
             ),
       );
+      print("insert res: $res2");
     }
   }
 

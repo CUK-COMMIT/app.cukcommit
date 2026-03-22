@@ -7,7 +7,6 @@ import 'package:cuk_commit/features/icebreaker/screens/icebreaker_detail_screen.
 import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_card.dart';
 // import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
-import 'package:cuk_commit/shared/layout/main_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -19,9 +18,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    return MainLayout(
-      currentIndex: 2,
-      child: Consumer<ProfileProvider>(
+    return Consumer<ProfileProvider>(
         builder: (context, profileProvider, child) {
           // Show loading state
           if (profileProvider.isLoading &&
@@ -36,9 +33,8 @@ class ProfileScreen extends StatelessWidget {
           // Show error state
           if (profileProvider.error != null &&
               profileProvider.profileDetails == null) {
-            final isProfileNotSetup = profileProvider.error!.contains(
-              'Profile not set up yet\nStudent Id under verification',
-            );
+            final isProfileNotSetup = profileProvider.error!.contains('Profile not set up yet') || 
+                                      profileProvider.error!.contains('Student Id under verification');
 
             return Scaffold(
               appBar: AppBar(
@@ -446,30 +442,30 @@ class ProfileScreen extends StatelessWidget {
                           isDarkMode: isDarkMode,
                         ),
 
-                        const SizedBox(height: 32),
+                        // const SizedBox(height: 32),
 
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            // navigate to settings
-                            Navigator.pushNamed(context, RouteNames.settings);
-                          },
-                          label: Text("Settings"),
-                          icon: Icon(Icons.settings_outlined),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: isDarkMode
-                                ? Colors.white
-                                : AppColors.textPrimaryLight,
-                            side: BorderSide(
-                              color: isDarkMode
-                                  ? Colors.grey.shade700
-                                  : Colors.grey.shade300,
-                            ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                          ),
-                        ),
+                        // OutlinedButton.icon(
+                        //   onPressed: () {
+                        //     // navigate to settings
+                        //     Navigator.pushNamed(context, RouteNames.settings);
+                        //   },
+                        //   label: Text("Settings"),
+                        //   icon: Icon(Icons.settings_outlined),
+                        //   style: OutlinedButton.styleFrom(
+                        //     foregroundColor: isDarkMode
+                        //         ? Colors.white
+                        //         : AppColors.textPrimaryLight,
+                        //     side: BorderSide(
+                        //       color: isDarkMode
+                        //           ? Colors.grey.shade700
+                        //           : Colors.grey.shade300,
+                        //     ),
+                        //     padding: EdgeInsets.symmetric(
+                        //       horizontal: 16,
+                        //       vertical: 12,
+                        //     ),
+                        //   ),
+                        // ),
 
                         const SizedBox(height: 50),
                       ],
@@ -523,7 +519,7 @@ class ProfileScreen extends StatelessWidget {
                           // ================= ANSWERED =================
                           if (answeredIcebreakers.isNotEmpty) ...[
                             SizedBox(
-                              height: 250,
+                              height: 300,
                               child: ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 padding: EdgeInsets.symmetric(horizontal: 16),
@@ -647,9 +643,8 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           );
-        },
-      ),
-    );
+        }
+      );
   }
 
   Widget _infoItem({

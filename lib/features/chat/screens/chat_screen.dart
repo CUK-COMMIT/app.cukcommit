@@ -187,7 +187,7 @@ class _ChatScreenState extends State<ChatScreen> {
           : Colors.grey.shade50,
       appBar: _selectionMode
           ? AppBar(
-              backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+              backgroundColor: isDarkMode ? Colors.grey.shade900 : AppColors.primary,
               leading: IconButton(
                 icon: Icon(Icons.close),
                 onPressed: () => chatProvider.clearSelection(),

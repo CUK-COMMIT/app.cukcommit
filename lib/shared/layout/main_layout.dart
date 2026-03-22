@@ -1,7 +1,9 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class MainLayout extends StatefulWidget {
   final Widget child;
@@ -31,15 +33,16 @@ class _MainLayoutState extends State<MainLayout> {
         Navigator.pushReplacementNamed(context, RouteNames.messages);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, RouteNames.profile);
+        Navigator.pushReplacementNamed(context, RouteNames.confessions);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, RouteNames.notifications);
+        Navigator.pushReplacementNamed(context, RouteNames.settings);
         break;
     }
   }
 
   void _handleSwipe(DragEndDetails details) {
+    if (!_allowSwipe) return;
     final lock = DiscoverSwipeLock.of(context)?.value ?? false;
     if (lock) return;
 
@@ -104,22 +107,54 @@ class _MainLayoutState extends State<MainLayout> {
             fontWeight: FontWeight.normal,
           ),
           elevation: 0,
-          items: const [
-            BottomNavigationBarItem(
+          items: [
+            const BottomNavigationBarItem(
               icon: Icon(Icons.explore),
               label: 'Discover',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.chat_bubble),
+              icon: Consumer<ChatProvider>(
+                builder: (context, chatProvider, child) {
+                  final hasUnread = chatProvider.totalUnreadCount > 0;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(Icons.chat_bubble),
+                      if (hasUnread)
+                        Positioned(
+                          right: -3,
+                          top: -3,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDarkMode
+                                    ? AppColors.backgroundDark
+                                    : Colors.white,
+                                width: 1.5,
+                              ),
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 10,
+                              minHeight: 10,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
               label: 'Messages',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_2),
-              label: 'Profile',
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.mood),
+              label: 'Confess',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.settings),
-              label: 'Activity',
+              label: 'Settings',
             ),
           ],
         ),
