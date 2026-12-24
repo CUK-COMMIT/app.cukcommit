@@ -882,6 +882,7 @@ class ChatProvider with ChangeNotifier {
     String roomId,
     String content, {
     String? mediaUrl,
+    MessageType messageType = MessageType.text,
     ChatMessage? replyTo,
   }) async {
     if (!isOnline) {
@@ -891,6 +892,7 @@ class ChatProvider with ChangeNotifier {
         receiverId: '',
         content: content,
         mediaUrl: mediaUrl,
+        messageType: messageType,
         timestamp: DateTime.now(),
         isRead: false,
       );
@@ -921,6 +923,7 @@ class ChatProvider with ChangeNotifier {
       receiverId: room.matchId,
       content: content,
       mediaUrl: mediaUrl,
+      messageType: messageType,
       timestamp: DateTime.now(),
       isRead: false,
       replyToId: replyTo?.id,
@@ -1059,6 +1062,43 @@ class ChatProvider with ChangeNotifier {
 
       return true;
     } catch (e) {
+      return false;
+    }
+  }
+
+  /// Delete a conversation only for the current user (WhatsApp-style).
+  /// Optimistically removes it locally and rolls back if the backend call fails.
+  Future<bool> deleteConversation(String roomId) async {
+    final roomIndex = _chatRooms.indexWhere((r) => r.id == roomId);
+    final removedRoom = roomIndex != -1 ? _chatRooms[roomIndex] : null;
+    final removedMessages = _messages[roomId];
+
+    // Optimistic UI update
+    if (roomIndex != -1) {
+      _chatRooms.removeAt(roomIndex);
+    }
+    _messages.remove(roomId);
+    _channels[roomId]?.unsubscribe();
+    _channels.remove(roomId);
+    if (_activeRoomId == roomId) {
+      _activeRoomId = null;
+    }
+    notifyListeners();
+
+    try {
+      await _repository.deleteConversationForMe(roomId);
+      return true;
+    } catch (e) {
+      debugPrint('ChatProvider.deleteConversation failed: $e');
+      // Roll back so the UI matches backend state
+      if (removedRoom != null) {
+        final insertAt = roomIndex.clamp(0, _chatRooms.length);
+        _chatRooms.insert(insertAt, removedRoom);
+      }
+      if (removedMessages != null) {
+        _messages[roomId] = removedMessages;
+      }
+      notifyListeners();
       return false;
     }
   }

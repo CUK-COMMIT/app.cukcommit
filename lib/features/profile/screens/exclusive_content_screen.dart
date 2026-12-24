@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/features/matching/models/exclusive_content.dart';
 import 'package:cuk_commit/features/profile/screens/content_detail_screen.dart';
 import 'package:flutter/material.dart';
@@ -119,21 +120,24 @@ class ExclusiveContentScreen extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-              child: Image.network(
-                content.imageUrl,
+              child: CachedNetworkImage(
+                imageUrl: content.imageUrl,
                 height: 200,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace){
+                memCacheWidth: 700,
+                fadeInDuration: const Duration(milliseconds: 150),
+                errorWidget: (context, url, error) {
                   return Container(
-                    height: 200,width: double.infinity,
+                    height: 200,
+                    width: double.infinity,
                     color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
                     child: Icon(
                       Icons.image_not_supported,
                       size: 50,
                       color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
                     ),
-                  );    
+                  );
                 },
               ),
             ),

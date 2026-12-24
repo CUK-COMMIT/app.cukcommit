@@ -11,6 +11,7 @@ class RouteNames {
   static const String resetPassword = '/reset-password';
 
   //onboarding routes
+  static const String tutorial = '/tutorial';
   static const String welcome = '/welcome';
   static const String onboarding = '/onboarding';
   static const String photoUpload = '/photo-upload';

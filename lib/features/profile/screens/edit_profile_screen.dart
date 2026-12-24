@@ -1,6 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/profile_provider.dart';
 import '../../../core/constants/color_constants.dart';
@@ -28,6 +33,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final List<String> _programs = const ["UG", "PG", "PhD"];
 
   bool _isloading = false;
+  bool _isUpdatingPhoto = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void initState() {
@@ -53,6 +60,166 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _bioController.dispose();
     _departmentController.dispose();
     super.dispose();
+  }
+
+  String? _primaryPhotoUrl(ProfileProvider provider) {
+    final photos = provider.userPhotos ?? [];
+    if (photos.isEmpty) return null;
+    final primary = photos.where((p) => p.isPrimary == true).firstOrNull;
+    final chosen = primary ?? photos.first;
+    final raw = chosen.url;
+    if (raw == null || raw.isEmpty) return null;
+    return raw.startsWith('http')
+        ? raw
+        : SupabaseStorageService.publicUrl(raw);
+  }
+
+  Future<void> _showPhotoOptions() async {
+    if (_isUpdatingPhoto) return;
+    final provider = context.read<ProfileProvider>();
+    final hasPhoto = _primaryPhotoUrl(provider) != null;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from gallery'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _pickAndUploadPhoto(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Take a photo'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _pickAndUploadPhoto(ImageSource.camera);
+                },
+              ),
+              if (hasPhoto)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.red,
+                  ),
+                  title: const Text(
+                    'Remove profile photo',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _confirmRemovePhoto();
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1080,
+      );
+      if (picked == null || !mounted) return;
+
+      setState(() => _isUpdatingPhoto = true);
+      final success = await context
+          .read<ProfileProvider>()
+          .setPrimaryProfilePhoto(File(picked.path));
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? 'Profile photo updated'
+                : 'Could not update profile photo. Please try again.',
+          ),
+          backgroundColor: success ? Colors.green : Colors.red,
+        ),
+      );
+    } catch (e) {
+      debugPrint('EditProfileScreen._pickAndUploadPhoto error: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not pick photo. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isUpdatingPhoto = false);
+    }
+  }
+
+  Future<void> _confirmRemovePhoto() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove profile photo?'),
+        content: const Text(
+          'Your current profile photo will be permanently removed.',
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isUpdatingPhoto = true);
+    final success =
+        await context.read<ProfileProvider>().removePrimaryProfilePhoto();
+    if (!mounted) return;
+    setState(() => _isUpdatingPhoto = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Profile photo removed'
+              : 'Could not remove profile photo. Please try again.',
+        ),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
+    );
   }
 
   Future<void> _saveProfile() async {
@@ -150,47 +317,105 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 child: Column(
                   children: [
-                    Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 50,
-                          backgroundColor: isDarkMode
-                              ? Colors.grey.shade800
-                              : Colors.grey.shade200,
-                          child: Icon(
-                            Icons.person,
-                            size: 50,
-                            color: isDarkMode
-                                ? Colors.grey.shade600
-                                : Colors.grey.shade400,
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: cardColor, width: 2),
+                    Consumer<ProfileProvider>(
+                      builder: (context, provider, _) {
+                        final photoUrl = _primaryPhotoUrl(provider);
+                        return Semantics(
+                          button: true,
+                          label: photoUrl != null
+                              ? 'Change or remove profile photo'
+                              : 'Add profile photo',
+                          child: InkWell(
+                            onTap: _showPhotoOptions,
+                            borderRadius: BorderRadius.circular(56),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                ClipOval(
+                                  child: Container(
+                                    width: 100,
+                                    height: 100,
+                                    color: isDarkMode
+                                        ? Colors.grey.shade800
+                                        : Colors.grey.shade200,
+                                    child: photoUrl != null
+                                        ? CachedNetworkImage(
+                                            imageUrl: photoUrl,
+                                            fit: BoxFit.cover,
+                                            memCacheWidth: 300,
+                                            memCacheHeight: 300,
+                                            errorWidget: (_, __, ___) => Icon(
+                                              Icons.person,
+                                              size: 50,
+                                              color: isDarkMode
+                                                  ? Colors.grey.shade600
+                                                  : Colors.grey.shade400,
+                                            ),
+                                          )
+                                        : Icon(
+                                            Icons.person,
+                                            size: 50,
+                                            color: isDarkMode
+                                                ? Colors.grey.shade600
+                                                : Colors.grey.shade400,
+                                          ),
+                                  ),
+                                ),
+                                if (_isUpdatingPhoto)
+                                  Container(
+                                    width: 100,
+                                    height: 100,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.45),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: SizedBox(
+                                        width: 26,
+                                        height: 26,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: cardColor,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: const Icon(
-                              Icons.edit,
-                              size: 16,
-                              color: Colors.white,
-                            ),
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Edit Your Profile',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _isUpdatingPhoto ? null : _showPhotoOptions,
+                      child: const Text(
+                        'Change or remove photo',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

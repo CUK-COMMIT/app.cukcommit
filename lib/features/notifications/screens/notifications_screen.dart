@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 // import 'package:cuk_commit/features/chat/models/chat_room.dart';
@@ -382,7 +383,11 @@ class NotificationsScreen extends StatelessWidget {
     if (notification.image != null) {
       return CircleAvatar(
         radius: 24,
-        backgroundImage: NetworkImage(notification.image!),
+        backgroundImage: CachedNetworkImageProvider(
+          notification.image!,
+          maxWidth: 200,
+          maxHeight: 200,
+        ),
         backgroundColor: isDarkMode
             ? Colors.grey.shade800
             : Colors.grey.shade200,

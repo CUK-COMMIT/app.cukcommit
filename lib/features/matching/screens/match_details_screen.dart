@@ -1,4 +1,5 @@
 // matching/screens
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/services/sharing_service.dart';
 // import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:flutter/material.dart';
@@ -114,9 +115,13 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                       itemBuilder: (context, index) {
                         return Hero(
                           tag: 'profile-${widget.match.id}',
-                          child: Image.network(
-                            widget.match.images[index],
+                          child: CachedNetworkImage(
+                            imageUrl: widget.match.images[index],
                             fit: BoxFit.cover,
+                            memCacheWidth: 900,
+                            fadeInDuration: const Duration(milliseconds: 150),
+                            errorWidget: (_, __, ___) =>
+                                const Icon(Icons.broken_image, size: 48),
                           ),
                         );
                       },

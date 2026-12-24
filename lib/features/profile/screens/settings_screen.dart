@@ -5,6 +5,7 @@ import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/analytics_service.dart';
 import 'package:cuk_commit/core/services/native_auth_service.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
+import 'package:cuk_commit/shared/layout/main_shell.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
@@ -363,6 +364,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           _buildSettingItem(
                             context,
+                            icon: Icons.help_outline_rounded,
+                            title: 'App Tutorial & Gestures',
+                            subtitle: 'Replay the walkthrough and accessibility tips',
+                            isDarkMode: isDarkMode,
+                            onTap: () async {
+                              final startSpotlight = await Navigator.pushNamed(
+                                context,
+                                RouteNames.tutorial,
+                                arguments: {'fromSettings': true},
+                              );
+                              if (startSpotlight == true && mounted) {
+                                MainShellScope.maybeOf(context)?.startTour();
+                              }
+                            },
+                          ),
+                          _buildSettingItem(
+                            context,
                             icon: Icons.logout,
                             title: 'Log Out',
                             subtitle: 'Sign out of your account',
@@ -402,7 +420,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       ),
                                     ),
                                     TextButton(
-                                      onPressed: () async {
+                                      onPressed: () {
+                                        Navigator.pop(context);
                                         _signOutUser();
                                       },
                                       child: Text(

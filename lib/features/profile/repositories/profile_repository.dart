@@ -1,10 +1,14 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
+import 'package:cuk_commit/core/utils/network_safe.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/pofile_details.dart';
 import '../models/profile_photo.dart';
-import 'package:cuk_commit/core/utils/network_safe.dart';
 
 class ProfileRepository {
   final SupabaseClient _client = Supabase.instance.client;
@@ -149,6 +153,98 @@ class ProfileRepository {
       // print('Error updating profile: $e');
       throw Exception('Failed to update profile');
     }
+  }
+
+  /// Uploads a new primary profile photo (slot 0) and removes the previous
+  /// primary photo row + storage object if one exists.
+  Future<List<ProfilePhoto>> setPrimaryProfilePhoto(File file) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw Exception('Not logged in');
+
+    // Remove existing primary photo(s) from DB + Storage first
+    final existing = await safeApi(
+      () => _client
+          .from('profile_photos')
+          .select('id, url')
+          .eq('user_id', user.id)
+          .eq('is_primary', true),
+    );
+
+    if (existing != null && existing.isNotEmpty) {
+      for (final row in existing) {
+        final path = row['url'] as String?;
+        if (path != null && path.isNotEmpty && !path.startsWith('http')) {
+          try {
+            await SupabaseStorageService.deleteByPath(path);
+          } catch (e) {
+            debugPrint('Failed deleting old pfp from storage: $e');
+          }
+        }
+      }
+      await safeApi(
+        () => _client
+            .from('profile_photos')
+            .delete()
+            .eq('user_id', user.id)
+            .eq('is_primary', true),
+      );
+    }
+
+    // Upload new primary photo to slot 0
+    final storagePath = await SupabaseStorageService.uploadUserPhoto(
+      file: file,
+      uid: user.id,
+      slotIndex: 0,
+    );
+
+    await safeApi(
+      () => _client.from('profile_photos').insert({
+        'user_id': user.id,
+        'url': storagePath,
+        'is_primary': true,
+        'slot_index': 0,
+      }),
+    );
+
+    return getUserPhotos(user.id);
+  }
+
+  /// Removes the user's primary profile photo completely from Supabase DB
+  /// and Storage.
+  Future<List<ProfilePhoto>> removePrimaryProfilePhoto() async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw Exception('Not logged in');
+
+    final existing = await safeApi(
+      () => _client
+          .from('profile_photos')
+          .select('id, url')
+          .eq('user_id', user.id)
+          .eq('is_primary', true),
+    );
+
+    if (existing != null && existing.isNotEmpty) {
+      for (final row in existing) {
+        final path = row['url'] as String?;
+        if (path != null && path.isNotEmpty && !path.startsWith('http')) {
+          try {
+            await SupabaseStorageService.deleteByPath(path);
+          } catch (e) {
+            debugPrint('Failed deleting pfp from storage: $e');
+          }
+        }
+      }
+
+      await safeApi(
+        () => _client
+            .from('profile_photos')
+            .delete()
+            .eq('user_id', user.id)
+            .eq('is_primary', true),
+      );
+    }
+
+    return getUserPhotos(user.id);
   }
 
   Future<void> updatePhotos(List<ProfilePhoto> photos) async {

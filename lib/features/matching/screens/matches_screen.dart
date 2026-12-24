@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
@@ -79,10 +80,18 @@ class MatchesScreen extends StatelessWidget {
                                   top: Radius.circular(18),
                                 ),
                                 child: image != null
-                                    ? Image.network(
-                                        image,
+                                    ? CachedNetworkImage(
+                                        imageUrl: image,
                                         width: double.infinity,
                                         fit: BoxFit.cover,
+                                        memCacheWidth: 500,
+                                        fadeInDuration:
+                                            const Duration(milliseconds: 120),
+                                        errorWidget: (_, __, ___) => Container(
+                                          color: Colors.grey.shade300,
+                                          child: const Icon(Icons.person,
+                                              size: 40),
+                                        ),
                                       )
                                     : Container(
                                         color: Colors.grey.shade300,

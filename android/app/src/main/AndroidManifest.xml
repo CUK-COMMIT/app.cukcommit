@@ -47,6 +47,25 @@
                 <data android:scheme="com.app.cukcommit" android:host="reset-password" />
             </intent-filter>
 
+            <!-- Shareable Profile Deep Link (custom scheme) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.app.cukcommit" android:host="profile" />
+            </intent-filter>
+
+            <!-- Shareable Profile App Link (clickable HTTPS link) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="cuk-commit.vercel.app"
+                    android:pathPrefix="/p" />
+            </intent-filter>
+
         </activity>
 
         <meta-data

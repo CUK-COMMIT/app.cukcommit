@@ -40,10 +40,13 @@ class ChatRepository {
               content,
               created_at,
               sender_id,
-              is_read
+              is_read,
+              deleted_for,
+              deleted_for_everyone
             )
           ''')
           .or('user_a.eq.$userId,user_b.eq.$userId')
+          .not('deleted_for', 'cs', '{$userId}')
           .order('last_message_at', ascending: false),
     );
 
@@ -70,8 +73,14 @@ class ChatRepository {
             imageUrl = SupabaseStorageService.publicUrl(imageUrl);
           }
 
-          // Get the latest message
-          var messages = room['messages'] as List?;
+          // Filter out messages deleted for this user or for everyone
+          var messages = (room['messages'] as List?)?.where((m) {
+            if (m['deleted_for_everyone'] == true) return false;
+            final deletedFor = m['deleted_for'];
+            if (deletedFor is List && deletedFor.contains(userId)) return false;
+            if (deletedFor is String && deletedFor.contains(userId)) return false;
+            return true;
+          }).toList();
           if (messages != null) {
             messages.sort(
               (a, b) => DateTime.parse(
@@ -313,6 +322,17 @@ class ChatRepository {
       () => _client.rpc(
         'block_user_and_cleanup',
         params: {'target_user': blockedUserId, 'rid': roomId},
+      ),
+    );
+  }
+
+  /// Delete an entire conversation only for the current user (WhatsApp-style).
+  /// Hides the room and marks existing messages deleted_for current user.
+  Future<void> deleteConversationForMe(String roomId) async {
+    await safeApi(
+      () => _client.rpc(
+        'delete_conversation_for_user',
+        params: {'rid': roomId},
       ),
     );
   }

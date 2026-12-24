@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'package:cuk_commit/core/constants/color_constants.dart';
@@ -162,7 +163,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                         CircleAvatar(
                                           radius: 34,
                                           backgroundImage: image != null
-                                              ? NetworkImage(image)
+                                              ? CachedNetworkImageProvider(
+                                                  image,
+                                                  maxWidth: 200,
+                                                  maxHeight: 200,
+                                                )
                                               : null,
                                           child: image == null
                                               ? const Icon(Icons.person)
@@ -399,34 +404,65 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             index,
                           ) {
                             final chatRoom = chatRooms[index];
-                            return Container(
-                              margin: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 6,
+                            return Dismissible(
+                              key: ValueKey('chat-room-${chatRoom.id}'),
+                              direction: DismissDirection.endToStart,
+                              confirmDismiss: (_) =>
+                                  _confirmDeleteConversation(
+                                context,
+                                chatRoom.id,
+                                chatRoom.matchName,
                               ),
-                              decoration: BoxDecoration(
-                                color: isDarkMode
-                                    ? Colors.grey.shade900
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    offset: const Offset(0, 2),
-                                    blurRadius: 10,
-                                  ),
-                                ],
+                              background: Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 6,
+                                ),
+                                padding: const EdgeInsets.only(right: 24),
+                                alignment: Alignment.centerRight,
+                                decoration: BoxDecoration(
+                                  color: Colors.red.shade600,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
                               ),
-                              child: InkWell(
-                                onTap: () {
-                                  // navigate to chat screen with chatRoom object
-                                  Navigator.pushNamed(
+                              child: Container(
+                                margin: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDarkMode
+                                      ? Colors.grey.shade900
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.05),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                child: InkWell(
+                                  onTap: () {
+                                    // navigate to chat screen with chatRoom object
+                                    Navigator.pushNamed(
+                                      context,
+                                      RouteNames.chat,
+                                      arguments: chatRoom,
+                                    );
+                                  },
+                                  onLongPress: () => _showConversationActions(
                                     context,
-                                    RouteNames.chat,
-                                    arguments: chatRoom,
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(16),
+                                    chatRoom.id,
+                                    chatRoom.matchName,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(
                                     vertical: 16,
@@ -609,6 +645,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   ),
                                 ),
                               ),
+                            ),
                             );
                           }, childCount: chatRooms.length),
                         ),
@@ -618,11 +655,120 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 
+  Future<void> _showConversationActions(
+    BuildContext context,
+    String roomId,
+    String matchName,
+  ) async {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDarkMode ? Colors.grey.shade900 : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  'Delete chat with $matchName',
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  await _confirmDeleteConversation(context, roomId, matchName);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.close_rounded),
+                title: const Text('Cancel'),
+                onTap: () => Navigator.pop(sheetContext),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<bool> _confirmDeleteConversation(
+    BuildContext context,
+    String roomId,
+    String matchName,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete chat?'),
+        content: Text(
+          'This will remove your conversation with $matchName from your Messages list. '
+          '$matchName will still keep their copy.',
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return false;
+
+    final success =
+        await context.read<ChatProvider>().deleteConversation(roomId);
+
+    if (!mounted) return false;
+    ScaffoldMessenger.of(this.context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Chat deleted'
+              : 'Could not delete chat. Please try again.',
+        ),
+      ),
+    );
+    return success;
+  }
+
   Widget buildChatImage(String path) {
     if (path.startsWith('http')) {
-      return Image.network(path, fit: BoxFit.cover);
+      return CachedNetworkImage(
+        imageUrl: path,
+        fit: BoxFit.cover,
+        memCacheWidth: 200,
+        memCacheHeight: 200,
+        errorWidget: (_, __, ___) => const Icon(Icons.person),
+      );
     } else {
-      return Image.file(File(path), fit: BoxFit.cover);
+      return Image.file(File(path), fit: BoxFit.cover, cacheWidth: 200);
     }
   }
 

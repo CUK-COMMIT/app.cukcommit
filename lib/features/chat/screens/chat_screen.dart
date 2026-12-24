@@ -1,10 +1,19 @@
+import 'dart:io';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/supabase_storage_service.dart';
+import 'package:cuk_commit/features/chat/widgets/attachment_options.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/features/chat/models/chat_message.dart';
 import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
+import 'package:cuk_commit/features/chat/widgets/sticker_gif_picker_sheet.dart';
 // import 'package:cuk_commit/features/chat/utils/media_handler.dart';
 // import 'package:cuk_commit/features/chat/widgets/attachment_options.dart';
 import 'package:cuk_commit/features/icebreaker/widgets/icebreaker_suggestion_widget.dart';
@@ -214,79 +223,90 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
 
-              title: Row(
-                children: [
-                  Stack(
+              title: InkWell(
+                onTap: () => _viewMatchProfile(fromMenu: false),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: Image.network(
-                            widget.chatRoom.matchImage,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                      if (room.isMatchOnline)
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: Colors.green,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDarkMode
-                                    ? Colors.grey.shade900
-                                    : Colors.white,
-                                width: 2,
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: CachedNetworkImage(
+                                imageUrl: widget.chatRoom.matchImage,
+                                fit: BoxFit.cover,
+                                memCacheWidth: 120,
+                                memCacheHeight: 120,
+                                errorWidget: (_, __, ___) =>
+                                    const Icon(Icons.person, size: 20),
                               ),
                             ),
                           ),
+                          if (room.isMatchOnline)
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                width: 12,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: Colors.green,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isDarkMode
+                                        ? Colors.grey.shade900
+                                        : Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.chatRoom.matchName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isDarkMode
+                                    ? Colors.white
+                                    : AppColors.textPrimaryLight,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              room.isMatchOnline ? 'Online' : 'Offline',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: room.isMatchOnline
+                                    ? Colors.green
+                                    : (isDarkMode
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
-
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.chatRoom.matchName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isDarkMode
-                                ? Colors.white
-                                : AppColors.textPrimaryLight,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          room.isMatchOnline ? 'Online' : 'Offline',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: room.isMatchOnline
-                                ? Colors.green
-                                : (isDarkMode
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade600),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
               actions: [
                 IconButton(
@@ -608,92 +628,121 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ],
             ),
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                //Emoji button
-                IconButton(
-                  onPressed: _toggleEmojiPicker,
-                  icon: Icon(
-                    _showEmojiPicker
-                        ? Icons.keyboard
-                        : Icons.emoji_emotions_outlined,
-                    color: AppColors.primary,
-                  ),
-                ),
-
-                //icebreaker suggestion button
-                IconButton(
-                  onPressed: chatProvider.isOnline
-                      ? _toggleIcebreakerSuggestion
-                      : null,
-                  tooltip: 'Get Icebreaker Suggestions',
-                  icon: Icon(
-                    Icons.lightbulb_outline,
-                    color: !chatProvider.isOnline
-                        ? Colors.grey.shade400
-                        : (_showIcebreakerSuggestion
-                              ? AppColors.primary
-                              : Colors.grey),
-                  ),
-                ),
-
-                // attachment button
-                // IconButton(
-                //   onPressed: _showAttachmentOptions,
-                //   icon: Icon(Icons.attach_file),
-                //   color: AppColors.primary,
-                // ),
-
-                //Text input field
-                Expanded(
-                  child: TextField(
-                    autofocus: false,
-                    controller: _messageController,
-                    focusNode: _messageFocusNode,
-                    maxLines: null,
-                    textInputAction: TextInputAction.newline,
-                    keyboardType: TextInputType.multiline,
-                    decoration: InputDecoration(
-                      hintText: chatProvider.isOnline
-                          ? 'Type a message...'
-                          : 'Offline - Sending disabled',
-                      hintStyle: TextStyle(
-                        color: chatProvider.isOnline
-                            ? Colors.grey
-                            : Colors.grey.shade400,
-                        fontSize: 14,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20.0),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: isDarkMode
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade200,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                // Action toolbar above input field
+                Row(
+                  children: [
+                    // Emoji button
+                    IconButton(
+                      onPressed: _toggleEmojiPicker,
+                      tooltip: 'Emojis',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        _showEmojiPicker
+                            ? Icons.keyboard
+                            : Icons.emoji_emotions_outlined,
+                        color: AppColors.primary,
                       ),
                     ),
-                    onChanged: (text) {
-                      setState(() {
-                        _isComposing = text.isNotEmpty;
-                      });
-                    },
-                  ),
+
+                    // Stickers & GIFs button
+                    IconButton(
+                      onPressed: _openStickerGifPicker,
+                      tooltip: 'Stickers & GIFs',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(
+                        Icons.gif_box_outlined,
+                        color: AppColors.primary,
+                      ),
+                    ),
+
+                    // Icebreaker suggestion button
+                    IconButton(
+                      onPressed: chatProvider.isOnline
+                          ? _toggleIcebreakerSuggestion
+                          : null,
+                      tooltip: 'Get Icebreaker Suggestions',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.lightbulb_outline,
+                        color: !chatProvider.isOnline
+                            ? Colors.grey.shade400
+                            : (_showIcebreakerSuggestion
+                                  ? AppColors.primary
+                                  : Colors.grey),
+                      ),
+                    ),
+
+                    // Attachment button (images & videos)
+                    IconButton(
+                      onPressed:
+                          chatProvider.isOnline ? _openAttachmentSheet : null,
+                      tooltip: 'Send photo or video',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.attach_file),
+                      color: AppColors.primary,
+                    ),
+                  ],
                 ),
 
-                //Send button
-                IconButton(
-                  onPressed: (_isComposing && chatProvider.isOnline)
-                      ? _sendMessage
-                      : null,
-                  color: (_isComposing && chatProvider.isOnline)
-                      ? AppColors.primary
-                      : Colors.grey.shade400,
-                  icon: Icon(Icons.send),
+                const SizedBox(height: 2),
+
+                // Input field & send button
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        autofocus: false,
+                        controller: _messageController,
+                        focusNode: _messageFocusNode,
+                        maxLines: null,
+                        textInputAction: TextInputAction.newline,
+                        keyboardType: TextInputType.multiline,
+                        decoration: InputDecoration(
+                          hintText: chatProvider.isOnline
+                              ? 'Type a message...'
+                              : 'Offline - Sending disabled',
+                          hintStyle: TextStyle(
+                            color: chatProvider.isOnline
+                                ? Colors.grey
+                                : Colors.grey.shade400,
+                            fontSize: 14,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20.0),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: isDarkMode
+                              ? Colors.grey.shade800
+                              : Colors.grey.shade200,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                        ),
+                        onChanged: (text) {
+                          setState(() {
+                            _isComposing = text.isNotEmpty;
+                          });
+                        },
+                      ),
+                    ),
+
+                    // Send button
+                    IconButton(
+                      onPressed: (_isComposing && chatProvider.isOnline)
+                          ? _sendMessage
+                          : null,
+                      color: (_isComposing && chatProvider.isOnline)
+                          ? AppColors.primary
+                          : Colors.grey.shade400,
+                      icon: const Icon(Icons.send),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1025,9 +1074,153 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _viewMatchProfile() async {
-    // navigate to match profile
-    Navigator.of(context).pop();
+  final ImagePicker _chatMediaPicker = ImagePicker();
+
+  void _openAttachmentSheet() {
+    FocusScope.of(context).unfocus();
+    setState(() => _showEmojiPicker = false);
+
+    showAttachmentOptions(
+      context: context,
+      onImageSelected: (source) => _pickAndSendChatImage(source),
+      onVideoGallerySelected: () => _pickAndSendChatVideo(ImageSource.gallery),
+      onVideoCameraSelected: () => _pickAndSendChatVideo(ImageSource.camera),
+      onEmojiSelected: _toggleEmojiPicker,
+    );
+  }
+
+  Future<void> _pickAndSendChatImage(ImageSource source) async {
+    try {
+      final picked = await _chatMediaPicker.pickImage(
+        source: source,
+        imageQuality: 70,
+        maxWidth: 1080,
+      );
+      if (picked == null || !mounted) return;
+
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Uploading image...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      final url = await SupabaseStorageService.uploadChatMedia(
+        file: File(picked.path),
+        uid: uid,
+        roomId: widget.chatRoom.id,
+      );
+
+      if (!mounted) return;
+      await context.read<ChatProvider>().sendMessage(
+            widget.chatRoom.id,
+            'Photo',
+            mediaUrl: url,
+            messageType: MessageType.image,
+            replyTo: _replyToMessage,
+          );
+      setState(() => _replyToMessage = null);
+      _scrollToBottom();
+    } catch (e, st) {
+      debugPrint('ChatScreen._pickAndSendChatImage error: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not send image. Please try again.')),
+      );
+    }
+  }
+
+  Future<void> _pickAndSendChatVideo(ImageSource source) async {
+    try {
+      final picked = await _chatMediaPicker.pickVideo(
+        source: source,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (picked == null || !mounted) return;
+
+      final file = File(picked.path);
+      final sizeMb = (await file.length()) / (1024 * 1024);
+      if (sizeMb > 10) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Video must be under 10 MB.'),
+          ),
+        );
+        return;
+      }
+
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null) return;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Uploading video...'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+
+      final url = await SupabaseStorageService.uploadChatMedia(
+        file: file,
+        uid: uid,
+        roomId: widget.chatRoom.id,
+      );
+
+      if (!mounted) return;
+      await context.read<ChatProvider>().sendMessage(
+            widget.chatRoom.id,
+            'Video',
+            mediaUrl: url,
+            messageType: MessageType.video,
+            replyTo: _replyToMessage,
+          );
+      setState(() => _replyToMessage = null);
+      _scrollToBottom();
+    } catch (e, st) {
+      debugPrint('ChatScreen._pickAndSendChatVideo error: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not send video. Please try again.')),
+      );
+    }
+  }
+
+  void _openStickerGifPicker() {
+    FocusScope.of(context).unfocus();
+    setState(() => _showEmojiPicker = false);
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => StickerGifPickerSheet(
+        onStickerSelected: (sticker) {
+          _handleSubmitted(sticker);
+        },
+        onGifSelected: (gifUrl) {
+          context.read<ChatProvider>().sendMessage(
+                widget.chatRoom.id,
+                'GIF',
+                mediaUrl: gifUrl,
+                messageType: MessageType.image,
+                replyTo: _replyToMessage,
+              );
+          setState(() => _replyToMessage = null);
+          _scrollToBottom();
+        },
+      ),
+    );
+  }
+
+  void _viewMatchProfile({bool fromMenu = true}) async {
+    // Close options bottom sheet only when triggered from menu
+    if (fromMenu) {
+      Navigator.of(context).pop();
+    }
 
     final profileProvider = Provider.of<MatchingProvider>(
       context,
@@ -1546,12 +1739,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       if (message.replyToId != null)
                         _buildReplyContent(message, isMe, isDarkMode),
 
-                      if (message.messageType == MessageType.text)
+                      if (message.messageType == MessageType.image &&
+                          message.mediaUrl != null &&
+                          message.mediaUrl!.startsWith('http'))
+                        _buildGifMessage(message, isDarkMode)
+                      else if (message.messageType == MessageType.video &&
+                          message.mediaUrl != null &&
+                          message.mediaUrl!.startsWith('http'))
+                        _buildVideoBubble(message, isDarkMode)
+                      else if (message.messageType == MessageType.text)
                         _buildTextMessage(message, isMe, isDarkMode),
-                      // else if (message.messageType == MessageType.image)
-                      //   _buildImageMessage(message, isMe, isDarkMode)
-                      // else if (message.messageType == MessageType.video)
-                      //   _buildVideoMessage(message, isMe, isDarkMode),
 
                       Padding(
                         padding: EdgeInsets.only(top: 4),
@@ -1571,6 +1768,114 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildGifMessage(ChatMessage message, bool isDarkMode) {
+    final url = message.mediaUrl!;
+    return GestureDetector(
+      onTap: () {
+        showDialog<void>(
+          context: context,
+          builder: (dialogCtx) => Dialog(
+            backgroundColor: Colors.black,
+            insetPadding: const EdgeInsets.all(12),
+            child: Stack(
+              children: [
+                InteractiveViewer(
+                  child: Center(
+                    child: CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.pop(dialogCtx),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 220, maxHeight: 220),
+          child: CachedNetworkImage(
+            imageUrl: url,
+            fit: BoxFit.cover,
+            memCacheWidth: 440,
+            placeholder: (_, __) => Container(
+              width: 180,
+              height: 150,
+              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+              child: const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+            errorWidget: (_, __, ___) => Container(
+              width: 180,
+              height: 120,
+              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+              child: const Icon(Icons.broken_image_outlined),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoBubble(ChatMessage message, bool isDarkMode) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final uri = Uri.tryParse(message.mediaUrl!);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      },
+      child: Container(
+        width: 220,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Video message\nTap to play',
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white : AppColors.textPrimaryLight,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1878,10 +2183,13 @@ class _ChatScreenState extends State<ChatScreen> {
       child: SizedBox(
         width: 32,
         height: 32,
-        child: Image.network(
-          widget.chatRoom.matchImage,
+        child: CachedNetworkImage(
+          imageUrl: widget.chatRoom.matchImage,
           fit: BoxFit.cover,
-        ), //image.asset
+          memCacheWidth: 120,
+          memCacheHeight: 120,
+          errorWidget: (_, __, ___) => const Icon(Icons.person, size: 18),
+        ),
       ), //SizedBox
     ); //ClipRRect
   }

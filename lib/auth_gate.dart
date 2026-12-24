@@ -6,8 +6,10 @@ import 'package:cuk_commit/features/onboarding/screens/student_verification_scre
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/preferences_service.dart';
 import 'package:cuk_commit/features/auth/screens/login_screen.dart';
-import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
+import 'package:cuk_commit/features/onboarding/screens/app_tutorial_screen.dart';
+import 'package:cuk_commit/shared/layout/main_shell.dart';
 import 'package:cuk_commit/features/onboarding/screens/profile_setup_screen.dart';
 import 'package:cuk_commit/features/onboarding/repositories/onboarding_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -121,7 +123,8 @@ class _AuthGateState extends State<AuthGate> {
           final int step = (state["onboarding_step"] ?? 0) as int;
 
           if (done || step >= 4) {
-            _routeTo = RouteNames.discover;
+            final seenTutorial = await PreferencesService.hasSeenTutorial();
+            _routeTo = seenTutorial ? RouteNames.discover : RouteNames.tutorial;
           } else {
             // Resume onboarding
             if (step == 0) _routeTo = RouteNames.onboarding;
@@ -168,6 +171,9 @@ class _AuthGateState extends State<AuthGate> {
       case RouteNames.login:
         return const LoginScreen();
 
+      case RouteNames.tutorial:
+        return const AppTutorialScreen();
+
       case RouteNames.onboarding:
         return const ProfileSetupScreen();
 
@@ -181,7 +187,7 @@ class _AuthGateState extends State<AuthGate> {
         return const StudentVerificationScreen();
 
       case RouteNames.discover:
-        return const DiscoverScreen();
+        return const MainShell(initialIndex: 0);
 
       default:
         return const LoginScreen();

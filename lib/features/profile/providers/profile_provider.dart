@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/pofile_details.dart';
 import '../models/profile_photo.dart';
@@ -184,6 +185,44 @@ class ProfileProvider extends ChangeNotifier {
       }
     } catch (e) {
       // debugPrint("Embedding exception: $e");
+    }
+  }
+
+  Future<bool> setPrimaryProfilePhoto(File file) async {
+    _error = null;
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return false;
+
+      final updated = await _repository.setPrimaryProfilePhoto(file);
+      _photos = updated;
+      await _repository.savePhotosToCache(user.id, updated);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('ProfileProvider.setPrimaryProfilePhoto error: $e');
+      _error = 'Could not update profile photo. Please try again.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> removePrimaryProfilePhoto() async {
+    _error = null;
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return false;
+
+      final updated = await _repository.removePrimaryProfilePhoto();
+      _photos = updated;
+      await _repository.savePhotosToCache(user.id, updated);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('ProfileProvider.removePrimaryProfilePhoto error: $e');
+      _error = 'Could not remove profile photo. Please try again.';
+      notifyListeners();
+      return false;
     }
   }
 

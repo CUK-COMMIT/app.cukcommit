@@ -2,6 +2,7 @@ import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
+import 'package:cuk_commit/shared/layout/main_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,6 +24,12 @@ class _MainLayoutState extends State<MainLayout> {
   bool _allowSwipe = true;
 
   void _onItemTapped(int index, BuildContext context) {
+    final shell = MainShellScope.maybeOf(context);
+    if (shell != null) {
+      shell.switchTab(index);
+      return;
+    }
+
     if (index == widget.currentIndex) return;
 
     switch (index) {
@@ -60,6 +67,21 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final shell = MainShellScope.maybeOf(context);
+    if (shell != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) => _allowSwipe = true,
+        onHorizontalDragUpdate: (details) {
+          if (details.delta.dx.abs() < details.delta.dy.abs()) {
+            _allowSwipe = false;
+          }
+        },
+        onHorizontalDragEnd: _handleSwipe,
+        child: widget.child,
+      );
+    }
+
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(

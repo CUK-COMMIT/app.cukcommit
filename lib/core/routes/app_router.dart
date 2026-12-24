@@ -1,6 +1,4 @@
-import 'package:cuk_commit/features/confessions/screens/confessions_screen.dart';
 import 'package:cuk_commit/features/chat/models/chat_room.dart';
-import 'package:cuk_commit/features/chat/screens/chat_list_screen.dart';
 import 'package:cuk_commit/features/chat/screens/chat_screen.dart';
 import 'package:cuk_commit/features/chat/screens/match_preview_screen.dart';
 import 'package:cuk_commit/features/icebreaker/models/icebreaker.dart';
@@ -15,8 +13,9 @@ import 'package:cuk_commit/features/profile/screens/edit_profile_screen.dart';
 import 'package:cuk_commit/features/profile/screens/exclusive_content_screen.dart';
 import 'package:cuk_commit/features/profile/screens/premium_screen.dart';
 import 'package:cuk_commit/features/profile/screens/profile_screen.dart';
-import 'package:cuk_commit/features/profile/screens/settings_screen.dart';
+import 'package:cuk_commit/features/profile/screens/shared_profile_loader_screen.dart';
 import 'package:cuk_commit/features/updates/screens/updates_screen.dart';
+import 'package:cuk_commit/shared/layout/main_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/auth_gate.dart';
@@ -25,7 +24,7 @@ import 'package:cuk_commit/features/auth/screens/login_screen.dart';
 import 'package:cuk_commit/features/auth/screens/registeration_screen.dart';
 import 'package:cuk_commit/features/auth/screens/reset_password_screen.dart';
 import 'package:cuk_commit/features/auth/screens/verification_screen.dart';
-import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
+import 'package:cuk_commit/features/onboarding/screens/app_tutorial_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/interests_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/photo_upload_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/profile_setup_screen.dart';
@@ -34,6 +33,47 @@ import 'package:cuk_commit/features/splash/screens/splash_screen.dart';
 
 class AppRouter {
   static String get initialRoute => RouteNames.splash;
+
+  /// Fast, smooth fade+slide transition for secondary screens.
+  static Route<T> _smoothRoute<T>(Widget page, {RouteSettings? settings}) {
+    return PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 210),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.04, 0),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Instant fade transition for top-level tab shell entries.
+  static Route<T> _shellRoute<T>(int initialIndex, {RouteSettings? settings}) {
+    return PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 150),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          MainShell(initialIndex: initialIndex),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(opacity: animation, child: child);
+      },
+    );
+  }
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final rawName = settings.name ?? '';
@@ -50,6 +90,20 @@ class AppRouter {
       //   "Auth error: ${uri.fragment}\n${uri.queryParameters}\nIn app router",
       // );
       return MaterialPageRoute(builder: (_) => const LoginScreen());
+    }
+
+    // Handle shareable profile links:
+    //   com.app.cukcommit://profile?id=<uid>
+    //   https://cuk-commit.vercel.app/p?id=<uid>
+    final sharedProfileId = uri?.queryParameters['id']?.trim();
+    if (uri != null &&
+        sharedProfileId != null &&
+        sharedProfileId.isNotEmpty &&
+        (uri.host == 'profile' || routeName == '/p' || routeName == '/profile')) {
+      return _smoothRoute(
+        SharedProfileLoaderScreen(userId: sharedProfileId),
+        settings: settings,
+      );
     }
 
     //  handle Supabase confirmation/recovery callback
@@ -89,6 +143,14 @@ class AppRouter {
     switch (routeName) {
       case RouteNames.splash:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
+
+      case RouteNames.tutorial:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final fromSettings = args?['fromSettings'] as bool? ?? false;
+        return _smoothRoute(
+          AppTutorialScreen(fromSettings: fromSettings),
+          settings: settings,
+        );
 
       case RouteNames.welcome:
         return MaterialPageRoute(builder: (_) => const WelcomeScreen());
@@ -138,72 +200,77 @@ class AppRouter {
           builder: (_) => const StudentVerificationScreen(),
         );
 
-      // Main screen
+      // Main screen (persistent IndexedStack shell)
       case RouteNames.discover:
-        return MaterialPageRoute(builder: (_) => const DiscoverScreen());
+        return _shellRoute(0, settings: settings);
 
       case RouteNames.matchDetails:
         final args = settings.arguments as Map<String, dynamic>?;
         final MatchResult match = args?['match'] as MatchResult;
         final bool fromChatRoom = args?['fromChatRoom'] as bool? ?? false;
-        return MaterialPageRoute(
-          builder: (_) => MatchDetailsScreen(
+        return _smoothRoute(
+          MatchDetailsScreen(
             match: match,
             fromChatRoom: fromChatRoom,
           ),
+          settings: settings,
         );
 
       case RouteNames.matchList:
-        return MaterialPageRoute(builder: (_) => const MatchesScreen());
+        return _smoothRoute(const MatchesScreen(), settings: settings);
 
       case RouteNames.messages:
-        return MaterialPageRoute(builder: (_) => const ChatListScreen());
+        return _shellRoute(1, settings: settings);
 
       case RouteNames.chat:
         final ChatRoom chatRoom = settings.arguments as ChatRoom;
-        return MaterialPageRoute(
-          builder: (_) => ChatScreen(chatRoom: chatRoom),
+        return _smoothRoute(
+          ChatScreen(chatRoom: chatRoom),
+          settings: settings,
         );
 
       case RouteNames.matchPreview:
         final MatchResult match = settings.arguments as MatchResult;
-        return MaterialPageRoute(
-          builder: (_) => MatchPreviewScreen(match: match),
+        return _smoothRoute(
+          MatchPreviewScreen(match: match),
+          settings: settings,
         );
 
       case RouteNames.confessions:
-        return MaterialPageRoute(builder: (_) => const ConfessionsScreen());
+        return _shellRoute(2, settings: settings);
 
       case RouteNames.profile:
-        return MaterialPageRoute(builder: (_) => const ProfileScreen());
+        return _smoothRoute(const ProfileScreen(), settings: settings);
 
       case RouteNames.settings:
-        return MaterialPageRoute(builder: (_) => const SettingsScreen());
+        return _shellRoute(3, settings: settings);
 
       case RouteNames.editProfile:
-        return MaterialPageRoute(builder: (_) => const EditProfileScreen());
+        return _smoothRoute(const EditProfileScreen(), settings: settings);
 
       case RouteNames.premium:
-        return MaterialPageRoute(builder: (_) => const PremiumScreen());
+        return _smoothRoute(const PremiumScreen(), settings: settings);
 
       case RouteNames.exclusiveContent:
-        return MaterialPageRoute(
-          builder: (_) => const ExclusiveContentScreen(),
+        return _smoothRoute(
+          const ExclusiveContentScreen(),
+          settings: settings,
         );
 
       case RouteNames.notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+        return _smoothRoute(const NotificationsScreen(), settings: settings);
 
       case RouteNames.updates:
-        return MaterialPageRoute(builder: (_) => const UpdatesScreen());
+        return _smoothRoute(const UpdatesScreen(), settings: settings);
 
       case RouteNames.icebreakers:
-        return MaterialPageRoute(builder: (_) => const IcebreakerListScreen());
+        return _smoothRoute(const IcebreakerListScreen(), settings: settings);
 
       case RouteNames.icebreakerDetail:
         final Icebreaker icebreaker = settings.arguments as Icebreaker;
-        return MaterialPageRoute(
-          builder: (_) => IcebreakerDetailScreen(icebreaker: icebreaker),
+        return _smoothRoute(
+          IcebreakerDetailScreen(icebreaker: icebreaker),
+          settings: settings,
         );
 
       default:

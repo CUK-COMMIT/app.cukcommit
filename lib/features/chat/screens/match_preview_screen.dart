@@ -1,6 +1,7 @@
 
 // chat_list_screen.dart change part-19 1:38-4:32
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/supabase_storage_service.dart';
@@ -136,7 +137,13 @@ class MatchPreviewScreen extends StatelessWidget {
                                       child: CircleAvatar(
                                         radius: size.width * 0.175,
                                         backgroundColor: Colors.grey.shade300,
-                                        backgroundImage: primaryPhoto != null ? NetworkImage(primaryPhoto) : null,
+                                        backgroundImage: primaryPhoto != null
+                                            ? CachedNetworkImageProvider(
+                                                primaryPhoto,
+                                                maxWidth: 250,
+                                                maxHeight: 250,
+                                              )
+                                            : null,
                                         child: primaryPhoto == null
                                             ? const Icon(Icons.person, size: 40)
                                             : null,
@@ -150,7 +157,13 @@ class MatchPreviewScreen extends StatelessWidget {
                                       child: CircleAvatar(
                                         radius: size.width * 0.175,
                                         backgroundColor: Colors.grey.shade300,
-                                        backgroundImage: matchImage != null ? NetworkImage(matchImage) : null,
+                                        backgroundImage: matchImage != null
+                                            ? CachedNetworkImageProvider(
+                                                matchImage,
+                                                maxWidth: 250,
+                                                maxHeight: 250,
+                                              )
+                                            : null,
                                         child: matchImage == null
                                             ? const Icon(Icons.person, size: 40)
                                             : null,

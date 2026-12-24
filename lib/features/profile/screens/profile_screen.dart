@@ -10,6 +10,7 @@ import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -263,8 +264,25 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   actions: [
+                    Semantics(
+                      button: true,
+                      label: 'Share your profile link',
+                      child: IconButton(
+                        tooltip: 'Share Profile',
+                        icon: const Icon(Icons.share_rounded),
+                        onPressed: () {
+                          final shareUrl =
+                              'https://cuk-commit.vercel.app/p?id=${profile.id}';
+                          final displayName = (profile.name ?? 'me').trim();
+                          Share.share(
+                            'Connect with $displayName on CUK Commit!\n$shareUrl',
+                            subject: 'CUK Commit Profile',
+                          );
+                        },
+                      ),
+                    ),
                     IconButton(
-                      icon: Icon(Icons.settings_outlined),
+                      icon: const Icon(Icons.settings_outlined),
                       onPressed: () {
                         Navigator.pushNamed(context, RouteNames.settings);
                       },

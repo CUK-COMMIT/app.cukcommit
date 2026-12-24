@@ -57,6 +57,7 @@ jobs:
           GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
+          GIPHY_API_KEY: ${{ secrets.GIPHY_API_KEY }}
         run: |
           cat <<EOF > .env
           SUPABASE_URL=${SUPABASE_URL}
@@ -65,6 +66,7 @@ jobs:
           GOOGLE_IOS_CLIENT_ID=${GOOGLE_IOS_CLIENT_ID}
           POSTHOG_API_KEY=${POSTHOG_API_KEY}
           POSTHOG_HOST=${POSTHOG_HOST:-https://us.i.posthog.com}
+          GIPHY_API_KEY=${GIPHY_API_KEY}
           EOF
 
       - name: Restore Firebase config files from secrets

@@ -59,6 +59,25 @@ class SupabaseStorageService {
     return path;
   }
 
+  /// Uploads a chat image or video under `users/$uid/chat_media/$roomId/...`
+  /// so it works with existing user-scoped Storage RLS policies and returns
+  /// its public URL.
+  static Future<String> uploadChatMedia({
+    required File file,
+    required String uid,
+    required String roomId,
+  }) async {
+    final ext = _ext(file);
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final path = "users/$uid/chat_media/$roomId/media_$timestamp$ext";
+
+    await _client.storage
+        .from(bucket)
+        .upload(path, file, fileOptions: const FileOptions(upsert: false));
+
+    return publicUrl(path);
+  }
+
   // ================= URL BUILDER =================
 
   /// Convert DB path → public URL
