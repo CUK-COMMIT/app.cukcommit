@@ -82,15 +82,21 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } on AuthException catch (e) {
+      debugPrint('Email login failed: ${e.message} (status: ${e.statusCode})');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Login failed: ${e.message}")));
-    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid email or password. Please try again.'),
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('Email login error: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Login failed: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to sign in right now. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -114,15 +120,21 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } on AuthException catch (e) {
+      debugPrint('Google sign-in AuthException: ${e.message} (status: ${e.statusCode})');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Google sign-in failed: ${e.message}")),
+        const SnackBar(
+          content: Text('Could not sign in with Google. Please try again.'),
+        ),
       );
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Google sign-in error: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Google sign-in failed: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not sign in with Google. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

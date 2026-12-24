@@ -149,15 +149,21 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
           ),
         );
       } else {
+        debugPrint('Email signup AuthException: ${e.message} (status: ${e.statusCode})');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Registration failed: ${e.message}")),
+          const SnackBar(
+            content: Text('Could not create your account. Please try again.'),
+          ),
         );
       }
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Email signup error: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Registration failed: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create your account. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -188,15 +194,21 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
         (route) => false,
       );
     } on AuthException catch (e) {
+      debugPrint('Google signup AuthException: ${e.message} (status: ${e.statusCode})');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Google signup failed: ${e.message}")),
+        const SnackBar(
+          content: Text('Could not sign up with Google. Please try again.'),
+        ),
       );
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('Google signup error: $e\n$st');
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Google signup failed: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not sign up with Google. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
