@@ -108,7 +108,7 @@ class MatchingProvider extends ChangeNotifier {
         try {
           final results = await _repo.getMatchesFromEngine();
 
-          print('(Matching Provider) Results: $results');
+          if (kDebugMode) debugPrint('(Matching Provider) Results: $results');
           if (results.isEmpty) {
             _cooldownActive = true;
             _matches = [];
@@ -128,14 +128,14 @@ class MatchingProvider extends ChangeNotifier {
           }
         } catch (e) {
           _error = e.toString();
-          print('(Matching Provider) Error: $_error');
+          if (kDebugMode) debugPrint('(Matching Provider) Error: $_error');
         }
       }
     } else {
       try {
         final results = await _repo.getMatchesFromEngine();
 
-        print('(Matching Provider) Result: $results');
+        if (kDebugMode) debugPrint('(Matching Provider) Result: $results');
         if (results.isEmpty) {
           _cooldownActive = true;
           _matches = [];
@@ -152,7 +152,7 @@ class MatchingProvider extends ChangeNotifier {
         }
       } catch (e) {
         _error = e.toString();
-        print("Matching provider: $_error");
+        if (kDebugMode) debugPrint("Matching provider: $_error");
       }
     }
 

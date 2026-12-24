@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:cuk_commit/features/matching/models/badge.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 // import 'package:flutter/cupertino.dart';
@@ -62,7 +64,7 @@ class MatchingRepository {
       ),
     );
 
-    print('Matching Repository: ${res?.toString()}');
+    if (kDebugMode) debugPrint('Matching Repository: ${res?.toString()}');
     if (res == null || res.status != 200) {
       throw Exception(res?.data ?? "Match engine failed");
     }

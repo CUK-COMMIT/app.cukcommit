@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import '../models/notification_model.dart';
@@ -59,10 +60,10 @@ class NotificationRepository {
       () async => await _client.from('notifications').delete().eq('id', id),
     );
     if (res == null) {
-      print("Failed to delete notification (in notification Repository): $id");
+      if (kDebugMode) debugPrint("Failed to delete notification (in notification Repository): $id");
       return;
     }
-    print("Deleted notification (in notification Repository): $id");
+    if (kDebugMode) debugPrint("Deleted notification (in notification Repository): $id");
   }
 
   Future<void> deleteAllNotifications() async {
@@ -72,10 +73,10 @@ class NotificationRepository {
           await _client.from('notifications').delete().eq('user_id', user.id),
     );
     if (res == null) {
-      print("Failed to delete all notifications (in notification Repository)");
+      if (kDebugMode) debugPrint("Failed to delete all notifications (in notification Repository)");
       return;
     }
-    print("Deleted all notifications (in notification Repository)");
+    if (kDebugMode) debugPrint("Deleted all notifications (in notification Repository)");
   }
 
   Future<MatchResult?> getMatchByUserId(String id) async {

@@ -8,6 +8,7 @@ import 'package:cuk_commit/features/matching/widgets/image_gesture_detector.dart
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
@@ -51,7 +52,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   @override
   void initState() {
     super.initState();
-    print("context.read<MatchingProvider>().currentMatch: ${context.read<MatchingProvider>().currentMatch}");
+    if (kDebugMode) {
+      debugPrint("context.read<MatchingProvider>().currentMatch: ${context.read<MatchingProvider>().currentMatch}");
+    }
 
     _animationController = AnimationController(
       vsync: this,

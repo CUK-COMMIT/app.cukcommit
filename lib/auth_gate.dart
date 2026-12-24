@@ -4,6 +4,7 @@ import 'package:cuk_commit/features/onboarding/screens/interests_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/photo_upload_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/student_verification_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/preferences_service.dart';
@@ -92,7 +93,7 @@ class _AuthGateState extends State<AuthGate> {
     if (user == null) return;
 
     final token = await FirebaseMessaging.instance.getToken();
-    print("fcm token: $token");
+    if (kDebugMode) debugPrint("fcm token: $token");
     if (token == null) return;
 
     await Supabase.instance.client
@@ -103,7 +104,7 @@ class _AuthGateState extends State<AuthGate> {
           'updated_at': DateTime.now().toIso8601String(),
         });
 
-    print("FCM token saved to database");
+    if (kDebugMode) debugPrint("FCM token saved to database");
   }
 
 

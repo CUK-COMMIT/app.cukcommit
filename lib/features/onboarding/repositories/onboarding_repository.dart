@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -228,7 +229,7 @@ class OnboardingRepository {
       () => _client.from("profile_interests").delete().eq("user_id", user.id),
     );
 
-    print("delete res: $res");
+    if (kDebugMode) debugPrint("delete res: $res");
     // insert new
     if (cleaned.isNotEmpty) {
       final res2 = await safeApi(
@@ -240,7 +241,7 @@ class OnboardingRepository {
                   .toList(),
             ),
       );
-      print("insert res: $res2");
+      if (kDebugMode) debugPrint("insert res: $res2");
     }
   }
 

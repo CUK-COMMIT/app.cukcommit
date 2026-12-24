@@ -13,6 +13,7 @@ import 'package:cuk_commit/features/updates/repositories/updates_repository.dart
 import 'package:cuk_commit/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -159,14 +160,14 @@ Future<void> main() async {
 }
 
 Future<void> handleNotificationTap(RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) async {
-  print("Handle Notifaication called! (main.dart)");
+  if (kDebugMode) debugPrint("Handle Notifaication called! (main.dart)");
   final session = Supabase.instance.client.auth.currentSession;
   if (session == null) return;
 
   final data = message.data;
-  print("Data: $data");
+  if (kDebugMode) debugPrint("Data: $data");
   final route = data['route'];
-  print("Route: $route");
+  if (kDebugMode) debugPrint("Route: $route");
 
   if (route == '/chat') {
     navigatorKey.currentState?.pushNamed(

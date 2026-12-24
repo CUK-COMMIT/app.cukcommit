@@ -6,6 +6,7 @@ import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/notifications/models/notification_model.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -251,7 +252,7 @@ class NotificationsScreen extends StatelessWidget {
                                 provider.markAsRead(notification.id);
                               }
                             } catch (e) {
-                              print("Error marking notification as read: $e");
+                              if (kDebugMode) debugPrint("Error marking notification as read: $e");
                             }
 
                             // handle notificastion based on type

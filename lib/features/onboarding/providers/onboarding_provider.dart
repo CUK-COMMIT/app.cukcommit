@@ -343,7 +343,7 @@ class OnboardingProvider extends ChangeNotifier {
       await _repository.markInterestsCompleted();
       await generateUserEmbedding();
     } catch (e) {
-      print("Intrests error: $e");
+      if (kDebugMode) debugPrint("Intrests error: $e");
       _handleNetworkError(e);
     }
   }

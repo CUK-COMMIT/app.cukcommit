@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
@@ -221,10 +222,10 @@ class ChatRepository {
 
     markMessagesAsRead(roomId, msg.senderId);
 
-    print("res: $res");
-    print("res2: $res2");
+    if (kDebugMode) debugPrint("res: $res");
+    if (kDebugMode) debugPrint("res2: $res2");
   } catch (e) {
-    print("Error: $e");
+    if (kDebugMode) debugPrint("Error: $e");
   }
   }
 
