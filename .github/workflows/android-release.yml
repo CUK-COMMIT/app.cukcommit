@@ -82,6 +82,7 @@ jobs:
       - name: Prepare release artifact
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk "cukcommit-${{ steps.version.outputs.tag }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "cukcommit-latest.apk"
 
       - name: Create GitHub Release and upload APK
         uses: softprops/action-gh-release@v2
@@ -89,4 +90,6 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: "CUK Commit ${{ steps.version.outputs.tag }}"
           generate_release_notes: true
-          files: "cukcommit-${{ steps.version.outputs.tag }}.apk"
+          files: |
+            cukcommit-${{ steps.version.outputs.tag }}.apk
+            cukcommit-latest.apk
