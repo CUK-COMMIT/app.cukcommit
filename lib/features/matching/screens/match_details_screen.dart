@@ -595,10 +595,10 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
             const SizedBox(height: 20),
             ListTile(
               leading: Icon(
-                Icons.person,
+                Icons.link_rounded,
                 color: isDarkMode ? Colors.white : Colors.black,
               ),
-              title: const Text('Share Profile Info'),
+              title: const Text('Share Profile Link'),
               onTap: () {
                 Navigator.pop(context);
                 SharingService.shareProfile(context, widget.match);

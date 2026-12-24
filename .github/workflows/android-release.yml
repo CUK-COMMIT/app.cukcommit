@@ -69,22 +69,6 @@ jobs:
           GIPHY_API_KEY=${GIPHY_API_KEY}
           EOF
 
-      - name: Restore Firebase config files from secrets
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-          FIREBASE_OPTIONS_DART_BASE64: ${{ secrets.FIREBASE_OPTIONS_DART_BASE64 }}
-        run: |
-          if [ -z "${GOOGLE_SERVICES_JSON_BASE64}" ]; then
-            echo "::error::Missing secret GOOGLE_SERVICES_JSON_BASE64"
-            exit 1
-          fi
-          if [ -z "${FIREBASE_OPTIONS_DART_BASE64}" ]; then
-            echo "::error::Missing secret FIREBASE_OPTIONS_DART_BASE64"
-            exit 1
-          fi
-          echo "${GOOGLE_SERVICES_JSON_BASE64}" | base64 --decode > android/app/google-services.json
-          echo "${FIREBASE_OPTIONS_DART_BASE64}" | base64 --decode > lib/firebase_options.dart
-
       - name: Install dependencies
         run: flutter pub get
 
