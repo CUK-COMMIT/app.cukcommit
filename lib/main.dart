@@ -1,3 +1,4 @@
+import 'package:cuk_commit/core/services/analytics_service.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/chat/repositories/chat_repository.dart';
@@ -43,6 +44,8 @@ Future<void> main() async {
   await dotenv.load(fileName: ".env");
   // print("Env loaded");
 
+  await AnalyticsService.instance.initialize();
+
   await safeApi(() async {
     await Supabase.initialize(
       url: dotenv.env["SUPABASE_URL"]!,
@@ -56,6 +59,17 @@ Future<void> main() async {
   FirebaseMessaging.instance.onTokenRefresh.listen(_setFcmToken);
 
   Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+    final user = data.session?.user;
+    if (data.event == AuthChangeEvent.signedIn ||
+        data.event == AuthChangeEvent.initialSession ||
+        data.event == AuthChangeEvent.tokenRefreshed) {
+      if (user != null) {
+        await AnalyticsService.instance.identifyUser(user);
+      }
+    } else if (data.event == AuthChangeEvent.signedOut) {
+      await AnalyticsService.instance.reset();
+    }
+
     if (data.event == AuthChangeEvent.signedIn) {
       final token = await FirebaseMessaging.instance.getToken();
       // print("FCM TOKEN: $token");

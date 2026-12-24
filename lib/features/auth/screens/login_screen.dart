@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/analytics_service.dart';
+import 'package:cuk_commit/core/services/native_auth_service.dart';
 import 'package:cuk_commit/core/widgets/custom_button.dart';
 import 'package:cuk_commit/core/widgets/custom_text_field.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -68,6 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final password = _passwordController.text;
 
       await _supabase.auth.signInWithPassword(email: email, password: password);
+      await AnalyticsService.instance.trackLogin(method: 'email');
 
       if (!mounted) return;
 
@@ -99,20 +102,17 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      await _supabase.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: "com.app.cukcommit://login-callback/",
-      );
+      final response = await NativeAuthService.signInWithGoogle();
+      if (response == null) return; // User canceled
+
+      await AnalyticsService.instance.trackLogin(method: 'google');
 
       if (!mounted) return;
-
-      //  Go to signing-in loader screen
-      // Navigator.pushNamed(context, RouteNames.signingIn);
-      // Navigator.pushNamedAndRemoveUntil(
-      //   context,
-      //   RouteNames.authGate,
-      //   (route) => false,
-      // );
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RouteNames.authGate,
+        (route) => false,
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -127,6 +127,39 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
+
+  // Apple Sign-In commented out while building on Linux (requires macOS/Xcode + Apple Developer account)
+  // Future<void> _loginWithApple() async {
+  //   if (_isSubmitting) return;
+  //
+  //   setState(() => _isSubmitting = true);
+  //
+  //   try {
+  //     final response = await NativeAuthService.signInWithApple();
+  //     if (response == null) return; // User canceled
+  //
+  //     await AnalyticsService.instance.trackLogin(method: 'apple');
+  //
+  //     if (!mounted) return;
+  //     Navigator.pushNamedAndRemoveUntil(
+  //       context,
+  //       RouteNames.authGate,
+  //       (route) => false,
+  //     );
+  //   } on AuthException catch (e) {
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text("Apple sign-in failed: ${e.message}")),
+  //     );
+  //   } catch (e) {
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(
+  //       context,
+  //     ).showSnackBar(SnackBar(content: Text("Apple sign-in failed: $e")));
+  //   } finally {
+  //     if (mounted) setState(() => _isSubmitting = false);
+  //   }
+  // }
 
   @override
   void dispose() {
@@ -339,7 +372,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _isSubmitting ? () {} : _loginWithGoogle,
                             isDarkMode: isDarkMode,
                           ),
-                          const SizedBox(width: 20),
+                          // iOS Apple Sign-In commented out while building on Linux
+                          // if (!kIsWeb &&
+                          //     defaultTargetPlatform == TargetPlatform.iOS) ...[
+                          //   const SizedBox(width: 20),
+                          //   _socialLoginButton(
+                          //     icon: Icons.apple,
+                          //     color: isDarkMode ? Colors.white : Colors.black,
+                          //     onPressed:
+                          //         _isSubmitting ? () {} : _loginWithApple,
+                          //     isDarkMode: isDarkMode,
+                          //   ),
+                          // ],
                         ],
                       ),
                     ],

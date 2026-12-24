@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/analytics_service.dart';
+import 'package:cuk_commit/core/services/native_auth_service.dart';
 import 'package:cuk_commit/core/widgets/custom_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -114,6 +116,8 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
         throw Exception("Signup failed: user is null");
       }
 
+      await AnalyticsService.instance.trackSignUp(method: 'email');
+
       if (!mounted) return;
 
       Navigator.pushNamed(context, RouteNames.verification, arguments: email);
@@ -172,13 +176,17 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      // Supabase OAuth (Google)
-      await _supabase.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: "com.app.cukcommit://login-callback/",
-      );
+      final response = await NativeAuthService.signInWithGoogle();
+      if (response == null) return; // User canceled
 
-      // After OAuth redirect, AuthGate will handle routing
+      await AnalyticsService.instance.trackSignUp(method: 'google');
+
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RouteNames.authGate,
+        (route) => false,
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -194,12 +202,45 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
     }
   }
 
-  // Apple signup placeholder (future implementation)
-  // Future implementation requires:
-  // - Supabase Apple OAuth enabled
-  // - Apple Developer account
-  // - iOS capabilities setup (Sign In with Apple)
-  // void _signUpWithApple() {}
+  // Apple Sign-Up commented out while building on Linux (requires macOS/Xcode + Apple Developer account)
+  // Future<void> _signUpWithApple() async {
+  //   if (_isSubmitting) return;
+  //
+  //   if (!_agreeToTerms) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text("Please accept Terms & Privacy Policy")),
+  //     );
+  //     return;
+  //   }
+  //
+  //   setState(() => _isSubmitting = true);
+  //
+  //   try {
+  //     final response = await NativeAuthService.signInWithApple();
+  //     if (response == null) return; // User canceled
+  //
+  //     await AnalyticsService.instance.trackSignUp(method: 'apple');
+  //
+  //     if (!mounted) return;
+  //     Navigator.pushNamedAndRemoveUntil(
+  //       context,
+  //       RouteNames.authGate,
+  //       (route) => false,
+  //     );
+  //   } on AuthException catch (e) {
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text("Apple signup failed: ${e.message}")),
+  //     );
+  //   } catch (e) {
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(
+  //       context,
+  //     ).showSnackBar(SnackBar(content: Text("Apple signup failed: $e")));
+  //   } finally {
+  //     if (mounted) setState(() => _isSubmitting = false);
+  //   }
+  // }
 
   @override
   void dispose() {
@@ -492,6 +533,17 @@ class _RegisterationScreenState extends State<RegisterationScreen> {
                         onPressed: _signUpWithGoogle,
                         isDarkMode: isDarkMode,
                       ),
+                      // iOS Apple Sign-Up commented out while building on Linux
+                      // if (!kIsWeb &&
+                      //     defaultTargetPlatform == TargetPlatform.iOS) ...[
+                      //   const SizedBox(width: 20),
+                      //   _socialSignUpButton(
+                      //     icon: Icons.apple,
+                      //     color: isDarkMode ? Colors.white : Colors.black,
+                      //     onPressed: _signUpWithApple,
+                      //     isDarkMode: isDarkMode,
+                      //   ),
+                      // ],
                     ],
                   ),
 

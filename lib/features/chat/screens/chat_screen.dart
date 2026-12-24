@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:flutter/material.dart';
@@ -1051,20 +1050,10 @@ class _ChatScreenState extends State<ChatScreen> {
       Navigator.of(context).pop();
     }
 
-    if (profile != null) {
-      Navigator.pushNamed(context, RouteNames.matchDetails, arguments: {
-        'match': profile,
-        'fromChatRoom': true,
-      });
-    } else {
-      // show error message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to load profile: ${profileProvider.error}'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+    Navigator.pushNamed(context, RouteNames.matchDetails, arguments: {
+      'match': profile,
+      'fromChatRoom': true,
+    });
   }
 
   void _reportUser(String reason) async {

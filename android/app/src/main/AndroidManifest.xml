@@ -53,6 +53,11 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- Disable PostHog native auto-init; initialized from Dart via .env -->
+        <meta-data
+            android:name="com.posthog.posthog.AUTO_INIT"
+            android:value="false" />
+
     </application>
 
     <queries>

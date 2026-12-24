@@ -9,8 +9,6 @@ enum Gender {
         return 'Male';
       case Gender.female:
         return 'Female';
-      default:
-        return 'Male';
     }
   }
   

@@ -1,1 +1,29 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"commit-cuk","appId":"1:307414611875:android:8d35319b8a8598ee280c16","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"commit-cuk","configurations":{"android":"1:307414611875:android:8d35319b8a8598ee280c16"}}}}}}
+{
+    "flutter":
+    {
+        "platforms":
+            {
+            "android":
+                {
+                "default":
+                    {
+                    "projectId":"commit-cuk",
+                    "appId":"1:307414611875:android:8d35319b8a8598ee280c16",
+                    "fileOutput":"android/app/google-services.json"
+                    }
+                },
+            
+                "dart":
+                    {
+                        "lib/firebase_options.dart":
+                            {
+                                "projectId":"commit-cuk",
+                                "configurations":
+                                    {
+                                        "android":"1:307414611875:android:8d35319b8a8598ee280c16"
+                                    }
+                            }
+                    }
+            }
+    }
+}

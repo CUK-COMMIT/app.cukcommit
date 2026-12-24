@@ -15,8 +15,6 @@ enum MatchStatus {
         return 'Rejected';
       case MatchStatus.expired:
         return 'Expired';
-      default:
-        return 'Pending';
     }
   }
   

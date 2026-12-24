@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/providers/theme_provider.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/analytics_service.dart';
+import 'package:cuk_commit/core/services/native_auth_service.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
@@ -508,13 +510,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('Signing out user...');
       final userId = Supabase.instance.client.auth.currentUser?.id;
 
+      // Track sign-out before resetting analytics identity
+      await AnalyticsService.instance.trackSignOut();
+      await AnalyticsService.instance.reset();
+      await NativeAuthService.signOutGoogle();
+
       // Sign out first (invalidates session)
       await safeApi(() async {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.global);
       });
 
       // Navigate immediately after session is invalidated
-      if (context.mounted) {
+      if (mounted) {
         Navigator.of(
           context,
         ).pushNamedAndRemoveUntil(RouteNames.welcome, (route) => false);

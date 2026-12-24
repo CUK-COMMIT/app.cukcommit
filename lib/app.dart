@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/constants/string_constants.dart';
 import 'package:cuk_commit/core/providers/theme_provider.dart';
 import 'package:cuk_commit/core/routes/app_router.dart';
+import 'package:cuk_commit/core/services/analytics_service.dart';
 import 'package:cuk_commit/core/theme/app_theme.dart';
 import 'package:cuk_commit/features/profile/providers/profile_provider.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 import 'package:provider/provider.dart';
 
 class App extends StatefulWidget {
@@ -68,6 +70,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             themeMode: themeProvider.themeMode,
             initialRoute: AppRouter.initialRoute,
             onGenerateRoute: AppRouter.onGenerateRoute,
+            navigatorObservers: [
+              if (AnalyticsService.instance.isInitialized) PosthogObserver(),
+            ],
           ),
         );
       },

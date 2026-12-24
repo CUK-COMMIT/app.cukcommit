@@ -15,8 +15,6 @@ enum MessageType {
         return 'video';
       case MessageType.system:
         return 'system';
-      default:
-        return 'text';
     }
   }
   

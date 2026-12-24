@@ -5,8 +5,6 @@ import '../models/icebreaker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class IcebreakerProvider with ChangeNotifier {
-  final IcebreakerRepository _repository;
-
   List<Icebreaker> _icebreakers = [];
   Map<String, List<IcebreakerAnswer>> _userAnswers = {};
   Map<String, List<IcebreakerAnswer>> _matchAnswers = {};
@@ -14,8 +12,7 @@ class IcebreakerProvider with ChangeNotifier {
   String? _error;
   final _supabase = Supabase.instance.client;
 
-  IcebreakerProvider({required IcebreakerRepository repository})
-    : _repository = repository {
+  IcebreakerProvider({required IcebreakerRepository repository}) {
     _loadIcebreakers();
   }
 

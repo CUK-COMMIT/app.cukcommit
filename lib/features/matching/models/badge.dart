@@ -29,12 +29,11 @@ class Badge {
   }
 
   factory Badge.fromMap(Map<String, dynamic> map) {
+    final name = (map['name'] ?? "").toString();
+    final matched = allBadges.where((b) => b.name == name);
     return Badge(
-      name: (map['name'] ?? "").toString(),
-      icon: IconData(
-        (map['icon'] ?? Icons.star.codePoint) as int,
-        fontFamily: 'MaterialIcons',
-      ),
+      name: name,
+      icon: matched.isNotEmpty ? matched.first.icon : Icons.star,
       description: (map['description'] ?? "").toString(),
       requiredMonths: (map['requiredMonths'] ?? 0) as int,
       color: Color((map['color'] ?? Colors.blue.toARGB32()) as int),
