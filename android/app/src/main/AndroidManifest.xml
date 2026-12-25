@@ -31,6 +31,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
 
+            <!-- FCM Notification Click (matches click_action in Edge Functions) -->
+            <intent-filter>
+                <action android:name="FLUTTER_NOTIFICATION_CLICK"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
             <!-- Google OAuth Deep Link -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

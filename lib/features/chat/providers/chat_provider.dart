@@ -319,10 +319,10 @@ class ChatProvider with ChangeNotifier {
           }
         }
 
-        // Re-sort based on updated lastActivity
+        // Re-sort based on updated lastActivity (falling back to createdAt)
         _chatRooms.sort((a, b) {
-          final tA = a.lastActivity ?? DateTime(0);
-          final tB = b.lastActivity ?? DateTime(0);
+          final tA = a.lastActivity ?? a.createdAt;
+          final tB = b.lastActivity ?? b.createdAt;
           return tB.compareTo(tA);
         });
         startPresence();
@@ -668,6 +668,12 @@ class ChatProvider with ChangeNotifier {
         lastActivity: last.timestamp,
       );
     }
+
+    _chatRooms.sort((a, b) {
+      final tA = a.lastActivity ?? a.createdAt;
+      final tB = b.lastActivity ?? b.createdAt;
+      return tB.compareTo(tA);
+    });
   }
 
   Future<void> enterRoom(String roomId) async {
@@ -902,10 +908,12 @@ class ChatProvider with ChangeNotifier {
 
       final index = _chatRooms.indexWhere((r) => r.id == roomId);
       if (index != -1) {
-        _chatRooms[index] = _chatRooms[index].copyWith(
+        final updated = _chatRooms.removeAt(index).copyWith(
           lastMessage: tempMsg,
           lastActivity: tempMsg.timestamp,
+          unreadCount: 0,
         );
+        _chatRooms.insert(0, updated);
       }
 
       notifyListeners();
@@ -932,6 +940,17 @@ class ChatProvider with ChangeNotifier {
     );
 
     _messages[roomId] = [...(_messages[roomId] ?? []), tempMsg];
+
+    // Immediately move room to top using sender's local timestamp
+    final optimisticIdx = _chatRooms.indexWhere((r) => r.id == roomId);
+    if (optimisticIdx != -1) {
+      final updated = _chatRooms.removeAt(optimisticIdx).copyWith(
+        lastMessage: tempMsg,
+        lastActivity: tempMsg.timestamp,
+        unreadCount: 0,
+      );
+      _chatRooms.insert(0, updated);
+    }
     notifyListeners();
 
     try {
@@ -948,20 +967,6 @@ class ChatProvider with ChangeNotifier {
         // debugPrint("Send failed: $e");
         _error = e.toString();
       }
-    }
-
-    // Optimistically update chat list
-    final index = _chatRooms.indexWhere((r) => r.id == roomId);
-    if (index != -1) {
-      _chatRooms[index] = _chatRooms[index].copyWith(
-        lastMessage: tempMsg,
-        lastActivity: tempMsg.timestamp,
-        unreadCount: 0,
-      );
-      // Move to top
-      final currentRoom = _chatRooms.removeAt(index);
-      _chatRooms.insert(0, currentRoom);
-      notifyListeners();
     }
   }
 

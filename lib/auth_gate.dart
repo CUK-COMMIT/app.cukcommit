@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/preferences_service.dart';
+import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/features/auth/screens/login_screen.dart';
 import 'package:cuk_commit/features/onboarding/screens/app_tutorial_screen.dart';
 import 'package:cuk_commit/shared/layout/main_shell.dart';
@@ -155,6 +156,17 @@ class _AuthGateState extends State<AuthGate> {
     } finally {
       if (!mounted) return;
       setState(() => _loading = false);
+
+      // Flush terminated-state notification tap only after AuthGate has
+      // finished loading and switched to the main app shell.
+      if (_routeTo == RouteNames.discover &&
+          PushNotificationService.instance.hasPendingNavigation) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            PushNotificationService.instance.flushPendingNavigation();
+          }
+        });
+      }
     }
   }
 

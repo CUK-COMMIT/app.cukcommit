@@ -70,7 +70,9 @@ class _SplashScreenState extends State<SplashScreen>
       // User is not authenticated, show welcome screen
       Navigator.pushReplacementNamed(context, RouteNames.welcome);
     } else {
-      // User is authenticated, go to AuthGate to determine next screen
+      // User is authenticated, go to AuthGate to determine next screen.
+      // AuthGate will flush any pending terminated-state notification tap
+      // once the home shell is mounted.
       Navigator.pushReplacementNamed(context, RouteNames.authGate);
     }
   }

@@ -223,16 +223,22 @@ class AppRouter {
         return _shellRoute(1, settings: settings);
 
       case RouteNames.chat:
-        final ChatRoom chatRoom = settings.arguments as ChatRoom;
+        final args = settings.arguments;
+        if (args is! ChatRoom) {
+          return MaterialPageRoute(builder: (_) => const AuthGate());
+        }
         return _smoothRoute(
-          ChatScreen(chatRoom: chatRoom),
+          ChatScreen(chatRoom: args),
           settings: settings,
         );
 
       case RouteNames.matchPreview:
-        final MatchResult match = settings.arguments as MatchResult;
+        final args = settings.arguments;
+        if (args is! MatchResult) {
+          return MaterialPageRoute(builder: (_) => const AuthGate());
+        }
         return _smoothRoute(
-          MatchPreviewScreen(match: match),
+          MatchPreviewScreen(match: args),
           settings: settings,
         );
 

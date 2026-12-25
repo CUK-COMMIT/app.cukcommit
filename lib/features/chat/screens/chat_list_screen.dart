@@ -3,6 +3,9 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:cuk_commit/core/enums/message_type.dart';
+import 'package:cuk_commit/features/chat/models/chat_message.dart';
+import 'package:intl/intl.dart';
 
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
@@ -583,10 +586,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                               children: [
                                                 Expanded(
                                                   child: Text(
-                                                    chatRoom
-                                                            .lastMessage
-                                                            ?.content ??
-                                                        'No messages yet',
+                                                    _formatLastMessagePreview(
+                                                      chatRoom.lastMessage,
+                                                    ),
                                                     style: TextStyle(
                                                       fontSize: 14,
                                                       color:
@@ -772,18 +774,45 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
   }
 
-  String _formatTime(DateTime dateTime) {
-    final now = DateTime.now();
-    final diff = now.difference(dateTime);
+  String _formatLastMessagePreview(ChatMessage? msg) {
+    if (msg == null) return 'No messages yet';
 
-    if (diff.inDays >= 1) {
-      return '${diff.inDays}d ago';
-    } else if (diff.inHours >= 1) {
-      return '${diff.inHours}h ago';
-    } else if (diff.inMinutes >= 1) {
-      return '${diff.inMinutes}m ago';
+    final content = msg.content.trim();
+    if (msg.messageType == MessageType.image) {
+      if (content.toUpperCase() == 'GIF' ||
+          (msg.mediaUrl?.toLowerCase().contains('giphy') ?? false) ||
+          (msg.mediaUrl?.toLowerCase().endsWith('.gif') ?? false)) {
+        return 'GIF';
+      }
+      return content.isNotEmpty && content != 'Photo'
+          ? '📷 $content'
+          : '📷 Photo';
+    }
+    if (msg.messageType == MessageType.video) {
+      return content.isNotEmpty && content != 'Video'
+          ? '🎥 $content'
+          : '🎥 Video';
+    }
+    return content.isNotEmpty ? content : 'No messages yet';
+  }
+
+  String _formatTime(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final msgDay = DateTime(local.year, local.month, local.day);
+    final dayDiff = today.difference(msgDay).inDays;
+
+    if (dayDiff == 0) {
+      return DateFormat('h:mm a').format(local);
+    } else if (dayDiff == 1) {
+      return 'Yesterday';
+    } else if (dayDiff < 7) {
+      return DateFormat('EEE').format(local);
+    } else if (local.year == now.year) {
+      return DateFormat('d MMM').format(local);
     } else {
-      return 'Just now';
+      return DateFormat('dd/MM/yy').format(local);
     }
   }
 }

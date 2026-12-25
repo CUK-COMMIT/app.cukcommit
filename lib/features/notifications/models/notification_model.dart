@@ -15,6 +15,7 @@ class NotificationModel {
   // CRITICAL FIELDS FOR NAVIGATION
   final String? targetUserId; // for like & match
   final String? roomId;       // for message
+  final String? messageId;    // for linking notification to a specific message
   final String? image;        // profile photo URL
 
   bool isRead;
@@ -27,6 +28,7 @@ class NotificationModel {
     required this.time,
     this.targetUserId,
     this.roomId,
+    this.messageId,
     this.image,
     this.isRead = false,
   });
@@ -72,6 +74,7 @@ class NotificationModel {
       image: map['image'],
       targetUserId: map['target_user_id'],  // REQUIRED
       roomId: map['room_id'],               // REQUIRED
+      messageId: map['message_id'],
       isRead: map['is_read'] ?? false,
     );
   }
@@ -88,6 +91,7 @@ class NotificationModel {
       'image': image,
       'target_user_id': targetUserId,
       'room_id': roomId,
+      'message_id': messageId,
       'is_read': isRead,
     };
   }
@@ -103,6 +107,7 @@ class NotificationModel {
     String? image,
     String? targetUserId,
     String? roomId,
+    String? messageId,
     bool? isRead,
   }) {
     return NotificationModel(
@@ -114,6 +119,7 @@ class NotificationModel {
       image: image ?? this.image,
       targetUserId: targetUserId ?? this.targetUserId,
       roomId: roomId ?? this.roomId,
+      messageId: messageId ?? this.messageId,
       isRead: isRead ?? this.isRead,
     );
   }

@@ -10,8 +10,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<NotificationProvider>().fetchNotifications();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -279,13 +294,17 @@ class NotificationsScreen extends StatelessWidget {
         final userId = n.targetUserId; // REQUIRED FIELD
         if (userId == null) return;
 
-        final match = await context.read<MatchingProvider>().fetchProfileById(userId);
+        final match =
+            await context.read<MatchingProvider>().fetchProfileById(userId);
         if (!context.mounted) return;
 
         Navigator.pushNamed(
           context,
           RouteNames.matchDetails,
-          arguments: match,
+          arguments: {
+            'match': match,
+            'fromChatRoom': false,
+          },
         );
         break;
 
@@ -297,11 +316,18 @@ class NotificationsScreen extends StatelessWidget {
         final roomId = n.roomId; // REQUIRED FIELD
         if (roomId == null) return;
 
-        Navigator.pushNamed(
-          context,
-          RouteNames.chat,
-          arguments: roomId,
-        );
+        final room = await provider.getChatRoomForNotification(n);
+        if (!context.mounted) return;
+
+        if (room != null) {
+          Navigator.pushNamed(
+            context,
+            RouteNames.chat,
+            arguments: room,
+          );
+        } else {
+          Navigator.pushNamed(context, RouteNames.messages);
+        }
         break;
 
       case NotificationType.system:

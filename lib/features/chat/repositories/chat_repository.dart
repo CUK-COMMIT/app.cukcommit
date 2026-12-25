@@ -38,7 +38,10 @@ class ChatRepository {
               profile_photos ( url, is_primary )
             ),
             messages (
+              id,
               content,
+              media_url,
+              message_type,
               created_at,
               sender_id,
               is_read,
@@ -48,12 +51,13 @@ class ChatRepository {
           ''')
           .or('user_a.eq.$userId,user_b.eq.$userId')
           .not('deleted_for', 'cs', '{$userId}')
-          .order('last_message_at', ascending: false),
+          .order('last_message_at', ascending: false)
+          .order('created_at', ascending: false, referencedTable: 'messages'),
     );
 
     if (res == null) throw Exception('Network');
 
-    return (res as List)
+    final rooms = (res as List)
         .map((room) {
           final isUserA = room['user_a'] == userId;
           final matchProfile = isUserA
@@ -103,6 +107,12 @@ class ChatRepository {
             isOnline = diff.inMinutes.abs() < 5;
           }
 
+          final roomUpdatedAt =
+              DateTime.parse(room['last_message_at']).toLocal();
+          final lastMsgTime = lastMsg != null
+              ? DateTime.parse(lastMsg['created_at']).toLocal()
+              : null;
+
           return ChatRoom(
             id: room['id'],
             userId: userId,
@@ -110,16 +120,16 @@ class ChatRepository {
             matchName: matchProfile['name'] ?? 'Match',
             matchImage: imageUrl,
             isMatchOnline: isOnline,
-            createdAt: DateTime.parse(room['last_message_at']),
-            lastActivity: lastMsg != null
-                ? DateTime.parse(lastMsg['created_at'])
-                : null,
+            createdAt: roomUpdatedAt,
+            lastActivity: lastMsgTime ?? roomUpdatedAt,
             lastMessage: lastMsg == null
                 ? null
                 : ChatMessage(
-                    id: '',
-                    content: lastMsg['content'] ?? '',
-                    timestamp: DateTime.parse(lastMsg['created_at']),
+                    id: (lastMsg['id'] ?? '').toString(),
+                    content: (lastMsg['content'] ?? '').toString(),
+                    mediaUrl: lastMsg['media_url'],
+                    messageType: _parseType(lastMsg['message_type']),
+                    timestamp: lastMsgTime!,
                     senderId: lastMsg['sender_id'],
                     receiverId: '',
                     isRead: lastMsg['is_read'] ?? false,
@@ -135,6 +145,15 @@ class ChatRepository {
         })
         .whereType<ChatRoom>()
         .toList();
+
+    // Always sort most-recent non-deleted message first (WhatsApp/Instagram style)
+    rooms.sort((a, b) {
+      final tA = a.lastActivity ?? a.createdAt;
+      final tB = b.lastActivity ?? b.createdAt;
+      return tB.compareTo(tA);
+    });
+
+    return rooms;
   }
   // ================= MESSAGES =================
 

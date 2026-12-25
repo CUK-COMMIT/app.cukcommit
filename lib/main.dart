@@ -1,4 +1,5 @@
 import 'package:cuk_commit/core/services/analytics_service.dart';
+import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/chat/repositories/chat_repository.dart';
@@ -12,8 +13,6 @@ import 'package:cuk_commit/features/updates/providers/updates_provider.dart';
 import 'package:cuk_commit/features/updates/repositories/updates_repository.dart';
 import 'package:cuk_commit/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -39,9 +38,6 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // print("Firebase initialized");
 
-  await FirebaseMessaging.instance.requestPermission();
-  // print("Permission: ${settings.authorizationStatus}");
-
   await dotenv.load(fileName: ".env");
   // print("Env loaded");
 
@@ -54,10 +50,8 @@ Future<void> main() async {
       debug: false,
     );
   });
-  // print("Supabase initialized");
 
-  /// Token handling
-  FirebaseMessaging.instance.onTokenRefresh.listen(_setFcmToken);
+  await PushNotificationService.instance.initialize(navigatorKey);
 
   Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
     final user = data.session?.user;
@@ -72,34 +66,9 @@ Future<void> main() async {
     }
 
     if (data.event == AuthChangeEvent.signedIn) {
-      final token = await FirebaseMessaging.instance.getToken();
-      // print("FCM TOKEN: $token");
-      if (token != null) await _setFcmToken(token);
+      await PushNotificationService.instance.syncToken();
     }
-  }); 
-
-
-  /// Foreground message (system WON’T show tray notification)
-  FirebaseMessaging.onMessage.listen((message) {
-    // print("FOREGROUND MESSAGE");
-    // print("Data: ${message.data}");
-    // print("Notification: ${message.notification?.title}");
   });
-
-  /// App opened from background via notification tap
-  FirebaseMessaging.onMessageOpenedApp.listen((message) {
-    // print("Opened from background");
-    // handleNotificationNavigation(message.data, navigatorKey);
-    handleNotificationTap(message, navigatorKey);
-  });
-
-  /// App opened from terminated via notification tap
-  final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
-  if (initialMessage != null) {
-    // print("Opened from terminated");
-    // handleNotificationNavigation(initialMessage.data, navigatorKey);
-    handleNotificationTap(initialMessage, navigatorKey);
-  }
 
   /// Auth listener
   Supabase.instance.client.auth.onAuthStateChange.listen((data) {
@@ -157,48 +126,4 @@ Future<void> main() async {
       child: App(navigatorKey: navigatorKey),
     ),
   );
-}
-
-Future<void> handleNotificationTap(RemoteMessage message, GlobalKey<NavigatorState> navigatorKey) async {
-  if (kDebugMode) debugPrint("Handle Notifaication called! (main.dart)");
-  final session = Supabase.instance.client.auth.currentSession;
-  if (session == null) return;
-
-  final data = message.data;
-  if (kDebugMode) debugPrint("Data: $data");
-  final route = data['route'];
-  if (kDebugMode) debugPrint("Route: $route");
-
-  if (route == '/chat') {
-    navigatorKey.currentState?.pushNamed(
-      RouteNames.chat,
-      arguments: data['chat_id'],
-    );
-  } else if (route == '/discover') {
-    navigatorKey.currentState?.pushNamed(RouteNames.discover);
-  } else if (route == '/match-preview') {
-    navigatorKey.currentState?.pushNamed(
-      RouteNames.matchDetails,
-      arguments: data['other_id'],
-    );
-  } else {
-    navigatorKey.currentState?.pushNamed(RouteNames.messages);
-  }
-}
-
-
-Future<void> _setFcmToken(String token) async {
-  try {
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
-
-    // DO NOT save token if user is logged out
-    if (user == null) return;
-
-    final repo = NotificationRepository();
-    await repo.setFcmToken(token);
-  } catch (e) {
-    // swallow
-    // print("Token save failed: $e");
-  }
 }
