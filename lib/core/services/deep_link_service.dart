@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:cuk_commit/features/games/word_game/word_game_screen.dart';
 import 'package:cuk_commit/features/profile/screens/shared_profile_loader_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Listens for incoming profile share links:
+/// Listens for incoming share links:
 ///   - `https://cuk-commit.vercel.app/p?id=<user_id>`
 ///   - `com.app.cukcommit://profile?id=<user_id>`
+///   - `https://cuk-commit.vercel.app/playgamesparkword`
+///   - `com.app.cukcommit://playgamesparkword`
 ///
 /// Works reliably even when `MainActivity.getInitialRoute()` forces `"/"`.
 class DeepLinkService {
@@ -20,9 +23,11 @@ class DeepLinkService {
   GlobalKey<NavigatorState>? _navigatorKey;
   StreamSubscription<Uri>? _sub;
   String? _pendingProfileId;
+  bool _pendingSparkWord = false;
   bool _initialized = false;
 
-  bool get hasPendingProfileLink => _pendingProfileId != null;
+  bool get hasPendingProfileLink =>
+      _pendingProfileId != null || _pendingSparkWord;
 
   Future<void> initialize(GlobalKey<NavigatorState> navigatorKey) async {
     if (_initialized) return;
@@ -32,9 +37,13 @@ class DeepLinkService {
     try {
       final initialUri = await _appLinks.getInitialLink();
       if (initialUri != null) {
-        final profileId = _extractProfileId(initialUri);
-        if (profileId != null) {
-          _pendingProfileId = profileId;
+        if (_isSparkWordLink(initialUri)) {
+          _pendingSparkWord = true;
+        } else {
+          final profileId = _extractProfileId(initialUri);
+          if (profileId != null) {
+            _pendingProfileId = profileId;
+          }
         }
       }
     } catch (e) {
@@ -43,6 +52,10 @@ class DeepLinkService {
 
     _sub = _appLinks.uriLinkStream.listen(
       (uri) {
+        if (_isSparkWordLink(uri)) {
+          _openSparkWord();
+          return;
+        }
         final profileId = _extractProfileId(uri);
         if (profileId != null) {
           _openSharedProfile(profileId);
@@ -52,6 +65,15 @@ class DeepLinkService {
         if (kDebugMode) debugPrint('DeepLinkService.uriLinkStream error: $e');
       },
     );
+  }
+
+  bool _isSparkWordLink(Uri uri) {
+    final isCustomScheme =
+        uri.scheme == 'com.app.cukcommit' && uri.host == 'playgamesparkword';
+    final isHttps = uri.host == 'cuk-commit.vercel.app' &&
+        (uri.path == '/playgamesparkword' ||
+            uri.path.startsWith('/playgamesparkword/'));
+    return isCustomScheme || isHttps;
   }
 
   String? _extractProfileId(Uri uri) {
@@ -71,8 +93,16 @@ class DeepLinkService {
     return null;
   }
 
-  /// Flushes a cold-start shared profile link after AuthGate mounts MainShell.
+  /// Flushes a cold-start deep link after AuthGate mounts MainShell.
   void flushPendingProfileLink() {
+    if (_pendingSparkWord) {
+      _pendingSparkWord = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 250), _openSparkWord);
+      });
+      return;
+    }
+
     final id = _pendingProfileId;
     if (id == null) return;
     _pendingProfileId = null;
@@ -81,6 +111,34 @@ class DeepLinkService {
       Future.delayed(const Duration(milliseconds: 250), () {
         _openSharedProfile(id);
       });
+    });
+  }
+
+  Future<void> _openSparkWord() async {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) {
+      _pendingSparkWord = true;
+      return;
+    }
+
+    NavigatorState? nav = _navigatorKey?.currentState;
+    int retries = 0;
+    while ((nav == null || !nav.mounted) && retries < 10) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      nav = _navigatorKey?.currentState;
+      retries++;
+    }
+    if (nav == null || !nav.mounted) {
+      _pendingSparkWord = true;
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final currentNav = _navigatorKey?.currentState;
+      if (currentNav == null || !currentNav.mounted) return;
+      currentNav.push(
+        MaterialPageRoute(builder: (_) => const WordGameScreen()),
+      );
     });
   }
 

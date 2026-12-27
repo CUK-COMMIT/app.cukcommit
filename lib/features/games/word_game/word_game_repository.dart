@@ -24,7 +24,8 @@ class WordGame {
     required this.guesses,
   });
 
-  static const String gameUrl = 'https://cuk-commit.vercel.app';
+  static const String gameUrl =
+      'https://cuk-commit.vercel.app/playgamesparkword';
 
   String shareText() {
     final score = status == 'won' ? '${guesses.length}/6' : 'X/6';
