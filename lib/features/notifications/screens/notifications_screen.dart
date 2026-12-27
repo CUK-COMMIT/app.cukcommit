@@ -8,6 +8,7 @@ import 'package:cuk_commit/features/notifications/models/notification_model.dart
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
 import 'package:flutter/foundation.dart';
+import 'package:cuk_commit/features/games/shared/game_registry.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -199,7 +200,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                           ],
                         ),
-                        child: ListTile(
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 8,
@@ -225,7 +230,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             children: [
                               const SizedBox(height: 8),
                               Text(
-                                notification.message,
+                                GameRegistry.previewTextForContent(
+                                      notification.message,
+                                    ) ??
+                                    notification.message,
                                 style: TextStyle(
                                   color: isDarkMode
                                       ? Colors.grey.shade400
@@ -274,6 +282,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             // handle notificastion based on type
                             _handleNotification(context, notification);
                           },
+                        ),
                         ),
                       ),
                     );
@@ -373,7 +382,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              notification.message,
+              GameRegistry.previewTextForContent(notification.message) ??
+                  notification.message,
               style: TextStyle(
                 color: isDarkMode ? Colors.grey.shade500 : Colors.grey.shade800,
               ),

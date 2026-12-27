@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/core/services/sharing_service.dart';
 import 'package:cuk_commit/core/services/supabase_storage_service.dart';
+import 'package:cuk_commit/features/games/screens/this_or_that_screen.dart';
+import 'package:cuk_commit/features/games/word_game/word_game_screen.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:cuk_commit/features/matching/widgets/image_gesture_detector.dart';
@@ -182,22 +186,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         ],
       );
     } else if (!matchingProvider.hasMatches) {
-      bodyContent = Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.hourglass_empty, size: 60, color: Colors.grey),
-            SizedBox(height: 16),
-            Text(
-              "No new matches.\nCome back later.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDarkMode ? Colors.white : Colors.black,
-                fontSize: 18,
-              ),
-            ),
-          ],
-        ),
+      bodyContent = _MatchCooldownTimer(
+        nextMatchesAt: matchingProvider.nextMatchesAt,
+        isDarkMode: isDarkMode,
+        onRefresh: () => context.read<MatchingProvider>().loadDiscoverMatches(),
       );
     } else {
       final profile = matchingProvider.currentMatch!;
@@ -650,6 +642,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ),
             actions: [
+              if (matchingProvider.hasMatches)
+                IconButton(
+                  tooltip: 'Mini-Games',
+                  onPressed: () => showSoloGamesSheet(context, isDarkMode),
+                  icon: Icon(
+                    Icons.sports_esports_rounded,
+                    color: isDarkMode ? Colors.white70 : Colors.grey.shade700,
+                    size: 28,
+                  ),
+                ),
               Consumer<NotificationProvider>(
                 builder: (context, notificationProvider, child) {
                   final hasUnread = notificationProvider.unreadCount > 0;
@@ -932,4 +934,311 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       await context.read<MatchingProvider>().reportCurrent();
     }
   }
+}
+
+class _MatchCooldownTimer extends StatefulWidget {
+  final DateTime? nextMatchesAt;
+  final bool isDarkMode;
+  final VoidCallback onRefresh;
+
+  const _MatchCooldownTimer({
+    required this.nextMatchesAt,
+    required this.isDarkMode,
+    required this.onRefresh,
+  });
+
+  @override
+  State<_MatchCooldownTimer> createState() => _MatchCooldownTimerState();
+}
+
+class _MatchCooldownTimerState extends State<_MatchCooldownTimer> {
+  Timer? _timer;
+  Duration _remaining = Duration.zero;
+  bool _triggeredAutoRefresh = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRemaining();
+    _startTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MatchCooldownTimer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nextMatchesAt != widget.nextMatchesAt) {
+      _triggeredAutoRefresh = false;
+      _syncRemaining();
+      _startTimer();
+    }
+  }
+
+  void _syncRemaining() {
+    final target = widget.nextMatchesAt;
+    if (target == null) {
+      _remaining = Duration.zero;
+      return;
+    }
+    final diff = target.difference(DateTime.now());
+    _remaining = diff.isNegative ? Duration.zero : diff;
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (widget.nextMatchesAt == null) return;
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final prev = _remaining;
+      setState(_syncRemaining);
+
+      if (prev > Duration.zero &&
+          _remaining == Duration.zero &&
+          !_triggeredAutoRefresh) {
+        _triggeredAutoRefresh = true;
+        _timer?.cancel();
+        widget.onRefresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:$minutes:$seconds';
+    }
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasActiveTimer =
+        widget.nextMatchesAt != null && _remaining > Duration.zero;
+    final textColor = widget.isDarkMode ? Colors.white : Colors.black;
+    final mutedColor =
+        widget.isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              hasActiveTimer
+                  ? Icons.hourglass_top_rounded
+                  : Icons.hourglass_empty_rounded,
+              size: 60,
+              color: hasActiveTimer ? AppColors.primary : Colors.grey,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              hasActiveTimer
+                  ? "No new matches yet"
+                  : "No new matches.\nCome back later.",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (hasActiveTimer) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.isDarkMode
+                      ? Colors.grey.shade900
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      "Next matches in",
+                      style: TextStyle(
+                        color: mutedColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _formatDuration(_remaining),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 16),
+              TextButton.icon(
+                onPressed: widget.onRefresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text("Check again"),
+              ),
+            ],
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => showSoloGamesSheet(context, widget.isDarkMode),
+              icon: const Icon(Icons.sports_esports_rounded),
+              label: const Text("Play while you wait"),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void showSoloGamesSheet(BuildContext context, bool isDarkMode) {
+  final bgColor = isDarkMode ? Colors.grey.shade900 : Colors.white;
+  final textColor = isDarkMode ? Colors.white : Colors.black87;
+  final mutedColor =
+      isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) => Material(
+      color: bgColor,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade500.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(
+                  Icons.sports_esports_rounded,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Mini-Games',
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: CircleAvatar(
+                backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+                child: const Icon(
+                  Icons.compare_arrows_rounded,
+                  color: AppColors.primary,
+                ),
+              ),
+              title: Text(
+                'This or That',
+                style: TextStyle(
+                  color: textColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                'Quick picks like chai or coffee',
+                style: TextStyle(color: mutedColor, fontSize: 12),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.primary,
+              ),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ThisOrThatScreen(),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: CircleAvatar(
+                backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+                child: const Icon(
+                  Icons.grid_on_rounded,
+                  color: AppColors.primary,
+                ),
+              ),
+              title: Text(
+                'Spark Word',
+                style: TextStyle(
+                  color: textColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                'Daily 5-letter word guess in 6 tries',
+                style: TextStyle(color: mutedColor, fontSize: 12),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.primary,
+              ),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const WordGameScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      ),
+    ),
+  );
 }

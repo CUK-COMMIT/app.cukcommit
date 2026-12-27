@@ -1,10 +1,17 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:cuk_commit/features/chat/widgets/attachment_options.dart';
+import 'package:cuk_commit/features/games/shared/game_invite_shell.dart';
+import 'package:cuk_commit/features/games/shared/game_registry.dart';
+import 'package:cuk_commit/features/games/shared/games_picker_sheet.dart';
+import 'package:cuk_commit/features/games/shared/invite_model.dart';
+import 'package:cuk_commit/features/games/two_truths/two_truths_game.dart';
+import 'package:cuk_commit/features/games/two_truths/two_truths_store.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -787,6 +794,20 @@ class _ChatScreenState extends State<ChatScreen> {
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.attach_file),
                       color: AppColors.primary,
+                    ),
+
+                    const Spacer(),
+
+                    // Mini-games button
+                    IconButton(
+                      onPressed:
+                          chatProvider.isOnline ? _openGamesPicker : null,
+                      tooltip: 'Mini-Games',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(
+                        Icons.sports_esports_rounded,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -1796,6 +1817,73 @@ class _ChatScreenState extends State<ChatScreen> {
     final chatProvider = Provider.of<ChatProvider>(context);
     final isSelected = chatProvider.selectedMessages.contains(message.id);
 
+    // Mini-game messages: render a single evolving invite shell per inviteId
+    // and hide follow-up accept/decline/move control messages.
+    final gameEvent = GameEvent.tryParse(message.content);
+    if (gameEvent != null) {
+      if (gameEvent.action != GameAction.invite) {
+        return const SizedBox.shrink();
+      }
+      final roomMessages = chatProvider.getMessagesForChatRoom(
+        widget.chatRoom.id,
+      );
+      final allEvents = roomMessages
+          .map((m) => GameEvent.tryParse(m.content))
+          .whereType<GameEvent>()
+          .toList();
+      final envelope = GameRegistry.resolveEnvelope(
+        invite: gameEvent,
+        allEvents: allEvents,
+        userA: widget.chatRoom.userId,
+        userB: widget.chatRoom.matchId,
+      );
+
+      // Auto-reveal Two Truths & a Lie hash once match has submitted a guess
+      if (gameEvent.gameType == GameType.twoTruthsAndALie &&
+          envelope.status == InviteStatus.accepted) {
+        _maybeAutoRevealTwoTruths(envelope);
+      }
+
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+        child: Row(
+          mainAxisAlignment:
+              isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (!isMe) _buildAvatar(isDarkMode),
+            if (!isMe) const SizedBox(width: 8),
+            Flexible(
+              child: GameInviteShell(
+                envelope: envelope,
+                currentUserId: widget.chatRoom.userId,
+                matchId: widget.chatRoom.matchId,
+                matchName: widget.chatRoom.matchName.trim().split(' ').first,
+                isDarkMode: isDarkMode,
+                onAccept: () => _sendGameEvent(
+                  gameEvent,
+                  GameAction.accept,
+                ),
+                onDecline: () => _sendGameEvent(
+                  gameEvent,
+                  GameAction.decline,
+                ),
+                onInviteAgain: () => _sendGameInvite(
+                  GameRegistry.byType(gameEvent.gameType),
+                  includeSpicy: gameEvent.includeSpicy,
+                ),
+                onSendMove: (data) => _sendGameEvent(
+                  gameEvent,
+                  GameAction.move,
+                  data: data,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 4, horizontal: 16),
       child: Row(
@@ -1873,6 +1961,88 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  final Set<String> _autoRevealingInvites = {};
+
+  void _openGamesPicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => GamesPickerSheet(
+        onSelectGame: (game, {required bool includeSpicy}) {
+          _sendGameInvite(game, includeSpicy: includeSpicy);
+        },
+      ),
+    );
+  }
+
+  void _sendGameInvite(
+    MiniGameDefinition game, {
+    required bool includeSpicy,
+  }) {
+    final inviteId =
+        '${DateTime.now().microsecondsSinceEpoch}_${Random().nextInt(9999)}';
+    final expiresAt = DateTime.now().add(game.inviteTtl).millisecondsSinceEpoch;
+
+    final payload = GameEvent(
+      inviteId: inviteId,
+      gameType: game.type,
+      action: GameAction.invite,
+      senderId: widget.chatRoom.userId,
+      expiresAtMs: expiresAt,
+      includeSpicy: includeSpicy,
+      data: game.createInviteData(includeSpicy: includeSpicy),
+    );
+
+    _handleSubmitted(payload.encode());
+  }
+
+  void _sendGameEvent(
+    GameEvent invite,
+    GameAction action, {
+    Map<String, dynamic> data = const {},
+  }) {
+    final payload = GameEvent(
+      inviteId: invite.inviteId,
+      gameType: invite.gameType,
+      action: action,
+      senderId: widget.chatRoom.userId,
+      expiresAtMs: invite.expiresAtMs,
+      includeSpicy: invite.includeSpicy,
+      data: data,
+    );
+
+    Provider.of<ChatProvider>(
+      context,
+      listen: false,
+    ).sendMessage(widget.chatRoom.id, payload.encode());
+  }
+
+  Future<void> _maybeAutoRevealTwoTruths(InviteEnvelope envelope) async {
+    final inviteId = envelope.invite.inviteId;
+    if (_autoRevealingInvites.contains(inviteId)) return;
+
+    final state = reduceTwoTruthsState(envelope);
+    final me = widget.chatRoom.userId;
+    final match = widget.chatRoom.matchId;
+    final mySub = state.submissions[me];
+    final matchGuessed = state.guessesByUser.containsKey(match);
+
+    if (mySub == null || mySub.hasReveal || !matchGuessed) return;
+
+    _autoRevealingInvites.add(inviteId);
+    final secret = await TwoTruthsStore.loadSecret(inviteId);
+    if (secret == null || secret.revealedSent || !mounted) return;
+
+    await TwoTruthsStore.markRevealSent(inviteId);
+    if (!mounted) return;
+    _sendGameEvent(
+      envelope.invite,
+      GameAction.move,
+      data: {'lieIndex': secret.lieIndex, 'salt': secret.salt},
     );
   }
 

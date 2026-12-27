@@ -21,6 +21,9 @@ class MatchingRepository {
 
   // ---- PREMIUM FLAG ----
   bool _isPremium = false;
+  DateTime? _lastCooldownUntil;
+
+  DateTime? get lastCooldownUntil => _lastCooldownUntil;
 
   bool isPremiumUser() => _isPremium;
 
@@ -58,6 +61,7 @@ class MatchingRepository {
     if (user == null) throw Exception("Not logged in");
 
     final FunctionResponse? res;
+    _lastCooldownUntil = null;
     try {
       res = await safeApi(
         () => _client.functions.invoke(
@@ -67,6 +71,7 @@ class MatchingRepository {
       );
     } on FunctionException catch (e) {
       if (e.status == 429) {
+        _lastCooldownUntil = _parseRetryAfter(e.details);
         return []; // Provider treats empty list as cooldown
       }
       rethrow;
@@ -95,6 +100,51 @@ class MatchingRepository {
     await cacheMatches(results.map((e) => e.toJson()).toList());
 
     return results;
+  }
+
+  DateTime? _parseRetryAfter(dynamic details) {
+    if (details is! Map) return null;
+
+    final nextAtRaw = details['next_fetch_at'] ?? details['reset_at'];
+    if (nextAtRaw != null) {
+      final parsed = DateTime.tryParse(nextAtRaw.toString());
+      if (parsed != null) return parsed.toLocal();
+    }
+
+    final secondsRaw =
+        details['retry_after_seconds'] ??
+        details['retry_after'] ??
+        details['retryAfter'];
+    if (secondsRaw != null) {
+      final seconds = int.tryParse(secondsRaw.toString());
+      if (seconds != null && seconds > 0) {
+        return DateTime.now().add(Duration(seconds: seconds));
+      }
+    }
+
+    return null;
+  }
+
+  Future<DateTime?> getLastMatchFetchTime() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+
+    try {
+      final res = await safeApi(
+        () => _client
+            .from('profiles')
+            .select('last_match_fetch')
+            .eq('id', user.id)
+            .maybeSingle(),
+      );
+      final lastFetch = res?['last_match_fetch'];
+      if (lastFetch != null) {
+        return DateTime.tryParse(lastFetch.toString())?.toLocal();
+      }
+    } catch (_) {
+      // Fallback to local timestamp when offline or column unavailable.
+    }
+    return null;
   }
 
   Future<List<MatchResult>> getMyMatches() async {

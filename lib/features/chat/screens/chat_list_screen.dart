@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cuk_commit/core/enums/message_type.dart';
+import 'package:cuk_commit/features/games/shared/game_registry.dart';
 import 'package:intl/intl.dart';
 
 import 'package:cuk_commit/core/constants/color_constants.dart';
@@ -850,6 +851,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ? '🎥 $content'
           : '🎥 Video';
     } else {
+      final gamePreview = GameRegistry.previewTextForContent(
+        content,
+        currentUserId: room.userId,
+      );
+      if (gamePreview != null) return gamePreview;
       preview = content.isNotEmpty ? content : 'No messages yet';
     }
 

@@ -33,9 +33,12 @@ class MatchingProvider extends ChangeNotifier {
 
   MatchCriteria _criteria = const MatchCriteria();
 
+  static const Duration _matchCooldownDuration = Duration(minutes: 20);
+
   bool _isLoading = false;
   bool _isLoadingContent = false;
   bool _cooldownActive = false;
+  DateTime? _nextMatchesAt;
 
   int _currentMatchIndex = 0;
   String? _error;
@@ -45,6 +48,7 @@ class MatchingProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoadingContent => _isLoadingContent;
   bool get cooldownActive => _cooldownActive;
+  DateTime? get nextMatchesAt => _nextMatchesAt;
   String? get error => _error;
 
   List<MatchResult> get matches => _matches;
@@ -112,8 +116,10 @@ class MatchingProvider extends ChangeNotifier {
           if (results.isEmpty) {
             _cooldownActive = true;
             _matches = [];
+            await _updateNextMatchesAt(prefs);
           } else {
             _cooldownActive = false;
+            _nextMatchesAt = null;
             _discoverCache = results.take(20).toList();
             _matches = List.from(_discoverCache);
 
@@ -139,8 +145,10 @@ class MatchingProvider extends ChangeNotifier {
         if (results.isEmpty) {
           _cooldownActive = true;
           _matches = [];
+          await _updateNextMatchesAt(prefs);
         } else {
           _cooldownActive = false;
+          _nextMatchesAt = null;
           _discoverCache = results.take(20).toList();
           _matches = List.from(_discoverCache);
 
@@ -158,6 +166,36 @@ class MatchingProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  Future<void> _updateNextMatchesAt(SharedPreferences prefs) async {
+    final fromServer = _repo.lastCooldownUntil;
+    if (fromServer != null && fromServer.isAfter(DateTime.now())) {
+      _nextMatchesAt = fromServer;
+      return;
+    }
+
+    final dbLastFetch = await _repo.getLastMatchFetchTime();
+    if (dbLastFetch != null) {
+      final candidate = dbLastFetch.add(_matchCooldownDuration);
+      if (candidate.isAfter(DateTime.now())) {
+        _nextMatchesAt = candidate;
+        return;
+      }
+    }
+
+    final localMillis = prefs.getInt('discover_last_fetch');
+    if (localMillis != null) {
+      final candidate = DateTime.fromMillisecondsSinceEpoch(localMillis)
+          .toLocal()
+          .add(_matchCooldownDuration);
+      if (candidate.isAfter(DateTime.now())) {
+        _nextMatchesAt = candidate;
+        return;
+      }
+    }
+
+    _nextMatchesAt = null;
   }
 
   Future<void> _removeFromDiscoverCache(String id) async {
@@ -286,6 +324,7 @@ class MatchingProvider extends ChangeNotifier {
     _isLoading = false;
     _isLoadingContent = false;
     _cooldownActive = false;
+    _nextMatchesAt = null;
     _currentMatchIndex = 0;
     _error = null;
 
