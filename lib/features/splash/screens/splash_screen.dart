@@ -63,6 +63,16 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 2600));
     if (!mounted) return;
 
+    // If a deep link already pushed a screen on top of splash, wait until
+    // the user returns before replacing splash with AuthGate/Welcome.
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      while (mounted && !route.isCurrent) {
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
+      if (!mounted) return;
+    }
+
     // Check if user is authenticated
     final user = Supabase.instance.client.auth.currentUser;
 

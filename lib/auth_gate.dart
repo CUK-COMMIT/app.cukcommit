@@ -49,7 +49,20 @@ class _AuthGateState extends State<AuthGate> {
         });
       }
 
-      if (data.event == AuthChangeEvent.passwordRecovery) return;
+      if (data.event == AuthChangeEvent.passwordRecovery ||
+          data.event == AuthChangeEvent.tokenRefreshed ||
+          data.event == AuthChangeEvent.initialSession ||
+          data.event == AuthChangeEvent.userUpdated) {
+        return;
+      }
+
+      // If user is already inside the main app and receives a duplicate
+      // signedIn event (e.g. app resume), don't reset their active screen.
+      if (data.event == AuthChangeEvent.signedIn &&
+          _routeTo == RouteNames.discover &&
+          !_loading) {
+        return;
+      }
 
       setState(() => _loading = true);
       _decide();
