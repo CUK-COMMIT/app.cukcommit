@@ -167,11 +167,11 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _jumpToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0.0);
-    }
-  }
+  // void _jumpToBottom() {
+  //   if (_scrollController.hasClients) {
+  //     _scrollController.jumpTo(0.0);
+  //   }
+  // }
 
   void _checkAndScroll(int currentCount) {
     if (!_isFirstLoad && currentCount > _lastMessageCount) {

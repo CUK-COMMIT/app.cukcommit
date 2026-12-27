@@ -1,7 +1,7 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
-import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
+// import 'package:cuk_commit/features/matching/screens/discover_screen.dart';
 import 'package:cuk_commit/shared/layout/main_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
