@@ -72,7 +72,7 @@ class NotificationModel {
       message: map['message'] ?? '',
       time: map['time'] ?? '',
       image: map['image'],
-      targetUserId: map['target_user_id'],  // REQUIRED
+      targetUserId: map['target_user_id'] ?? map['actor_id'],  // fallback to actor_id
       roomId: map['room_id'],               // REQUIRED
       messageId: map['message_id'],
       isRead: map['is_read'] ?? false,

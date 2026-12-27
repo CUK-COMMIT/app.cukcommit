@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/deep_link_service.dart';
 import 'package:cuk_commit/core/services/preferences_service.dart';
 import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/features/auth/screens/login_screen.dart';
@@ -58,8 +59,6 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _setupFcm() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
-
-    await FirebaseMessaging.instance.requestPermission();
 
     final token = await FirebaseMessaging.instance.getToken();
     if (token != null) {
@@ -157,15 +156,22 @@ class _AuthGateState extends State<AuthGate> {
       if (!mounted) return;
       setState(() => _loading = false);
 
-      // Flush terminated-state notification tap only after AuthGate has
-      // finished loading and switched to the main app shell.
-      if (_routeTo == RouteNames.discover &&
-          PushNotificationService.instance.hasPendingNavigation) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            PushNotificationService.instance.flushPendingNavigation();
-          }
-        });
+      // Flush pending deep link or terminated-state notification tap only after
+      // AuthGate has finished loading and switched to the main app shell.
+      if (_routeTo == RouteNames.discover) {
+        if (DeepLinkService.instance.hasPendingProfileLink) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              DeepLinkService.instance.flushPendingProfileLink();
+            }
+          });
+        } else if (PushNotificationService.instance.hasPendingNavigation) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              PushNotificationService.instance.flushPendingNavigation();
+            }
+          });
+        }
       }
     }
   }

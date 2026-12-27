@@ -4,12 +4,12 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cuk_commit/core/enums/message_type.dart';
-import 'package:cuk_commit/features/chat/models/chat_message.dart';
 import 'package:intl/intl.dart';
 
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/constants/text_styles.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
@@ -95,9 +95,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
             // ),
           ],
         ),
-        body: chatProvider.isLoading
-            ? Center(child: CircularProgressIndicator())
+        body: (chatProvider.isLoading && chatRooms.isEmpty)
+            ? const Center(child: CircularProgressIndicator())
             : CustomScrollView(
+                key: const PageStorageKey<String>('chat_list_scroll'),
                 slivers: [
                   // New matches section
                   SliverToBoxAdapter(
@@ -165,16 +166,43 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       children: [
                                         CircleAvatar(
                                           radius: 34,
-                                          backgroundImage: image != null
-                                              ? CachedNetworkImageProvider(
-                                                  image,
-                                                  maxWidth: 200,
-                                                  maxHeight: 200,
-                                                )
-                                              : null,
-                                          child: image == null
-                                              ? const Icon(Icons.person)
-                                              : null,
+                                          backgroundColor: isDarkMode
+                                              ? Colors.grey.shade800
+                                              : Colors.grey.shade200,
+                                          child: ClipOval(
+                                            child: SizedBox(
+                                              width: 68,
+                                              height: 68,
+                                              child: (image != null &&
+                                                      image.trim().isNotEmpty)
+                                                  ? CachedNetworkImage(
+                                                      imageUrl: image,
+                                                      fit: BoxFit.cover,
+                                                      memCacheWidth: 200,
+                                                      memCacheHeight: 200,
+                                                      maxWidthDiskCache: 240,
+                                                      maxHeightDiskCache: 240,
+                                                      errorWidget:
+                                                          (_, __, ___) => Icon(
+                                                        Icons.person,
+                                                        size: 32,
+                                                        color: isDarkMode
+                                                            ? Colors
+                                                                .grey.shade400
+                                                            : Colors
+                                                                .grey.shade600,
+                                                      ),
+                                                    )
+                                                  : Icon(
+                                                      Icons.person,
+                                                      size: 32,
+                                                      color: isDarkMode
+                                                          ? Colors.grey.shade400
+                                                          : Colors
+                                                              .grey.shade600,
+                                                    ),
+                                            ),
+                                          ),
                                         ),
                                         // if (match.isOnline)
                                         //   Positioned(
@@ -196,11 +224,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                       ],
                                     ),
                                     const SizedBox(height: 8),
-                                    Expanded(
+                                    SizedBox(
+                                      width: 74,
                                       child: Text(
                                         match.name,
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.left,
+                                        textAlign: TextAlign.center,
                                       ),
                                     ),
                                   ],
@@ -549,6 +579,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                                         : FontWeight.w500,
                                                   ),
                                                   overflow: TextOverflow.ellipsis,
+                                                  maxLines: 1,
                                                  ),
                                                 ),
                                                 if (chatRoom.lastMessage !=
@@ -587,7 +618,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                                 Expanded(
                                                   child: Text(
                                                     _formatLastMessagePreview(
-                                                      chatRoom.lastMessage,
+                                                      chatRoom,
                                                     ),
                                                     style: TextStyle(
                                                       fontSize: 14,
@@ -761,39 +792,73 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget buildChatImage(String path) {
-    if (path.startsWith('http')) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      return Container(
+        color: Colors.grey.shade300,
+        child: Icon(Icons.person, size: 30, color: Colors.grey.shade600),
+      );
+    }
+    if (trimmed.startsWith('http')) {
       return CachedNetworkImage(
-        imageUrl: path,
+        imageUrl: trimmed,
         fit: BoxFit.cover,
-        memCacheWidth: 200,
-        memCacheHeight: 200,
-        errorWidget: (_, __, ___) => const Icon(Icons.person),
+        memCacheWidth: 168,
+        memCacheHeight: 168,
+        maxWidthDiskCache: 200,
+        maxHeightDiskCache: 200,
+        placeholder: (_, __) => Container(
+          color: Colors.grey.shade300,
+          child: Icon(Icons.person, size: 30, color: Colors.grey.shade500),
+        ),
+        errorWidget: (_, __, ___) => Container(
+          color: Colors.grey.shade300,
+          child: Icon(Icons.person, size: 30, color: Colors.grey.shade600),
+        ),
       );
     } else {
-      return Image.file(File(path), fit: BoxFit.cover, cacheWidth: 200);
+      return Image.file(
+        File(trimmed),
+        fit: BoxFit.cover,
+        cacheWidth: 168,
+        errorBuilder: (_, __, ___) => Container(
+          color: Colors.grey.shade300,
+          child: Icon(Icons.person, size: 30, color: Colors.grey.shade600),
+        ),
+      );
     }
   }
 
-  String _formatLastMessagePreview(ChatMessage? msg) {
+  String _formatLastMessagePreview(ChatRoom room) {
+    final msg = room.lastMessage;
     if (msg == null) return 'No messages yet';
 
     final content = msg.content.trim();
+    String preview;
     if (msg.messageType == MessageType.image) {
       if (content.toUpperCase() == 'GIF' ||
           (msg.mediaUrl?.toLowerCase().contains('giphy') ?? false) ||
           (msg.mediaUrl?.toLowerCase().endsWith('.gif') ?? false)) {
-        return 'GIF';
+        preview = 'GIF';
+      } else {
+        preview = content.isNotEmpty && content != 'Photo'
+            ? '📷 $content'
+            : '📷 Photo';
       }
-      return content.isNotEmpty && content != 'Photo'
-          ? '📷 $content'
-          : '📷 Photo';
-    }
-    if (msg.messageType == MessageType.video) {
-      return content.isNotEmpty && content != 'Video'
+    } else if (msg.messageType == MessageType.video) {
+      preview = content.isNotEmpty && content != 'Video'
           ? '🎥 $content'
           : '🎥 Video';
+    } else {
+      preview = content.isNotEmpty ? content : 'No messages yet';
     }
-    return content.isNotEmpty ? content : 'No messages yet';
+
+    if (preview == 'No messages yet') return preview;
+
+    final senderLabel = msg.senderId == room.userId
+        ? 'You'
+        : room.matchName.trim().split(' ').first;
+    return '$senderLabel: $preview';
   }
 
   String _formatTime(DateTime dateTime) {

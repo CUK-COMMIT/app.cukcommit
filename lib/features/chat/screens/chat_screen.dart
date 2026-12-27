@@ -51,6 +51,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool get _selectionMode => provider.selectedMessages.isNotEmpty;
   int _lastMessageCount = 0;
   bool _isFirstLoad = true;
+  bool _isFetchingOlder = false;
+  String? _firstUnreadId;
+  final GlobalKey _firstUnreadKey = GlobalKey();
 
   // final _supabase = Supabase.instance.client;
 
@@ -59,19 +62,79 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
 
     provider = context.read<ChatProvider>();
+    _scrollController.addListener(_onScroll);
 
     Future.microtask(() async {
       await provider.loadMessages(widget.chatRoom.id);
 
       if (!mounted) return;
 
+      _firstUnreadId = provider.firstUnreadMessageId(widget.chatRoom.id);
       provider.enterRoom(widget.chatRoom.id);
 
-      await Future.delayed(const Duration(milliseconds: 100));
-      if (mounted) _jumpToBottom();
+      // Single post-frame positioning with zero stutter animation
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isFirstLoad) {
+          _isFirstLoad = false;
+          _scrollToInitialPosition();
+        }
+      });
     });
 
     _messageFocusNode.addListener(_onFocusChange);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _isFetchingOlder) return;
+    // In a reversed ListView, scrolling UP toward older messages increases pixels
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 120 &&
+        provider.hasMoreMessages(widget.chatRoom.id)) {
+      _loadOlderMessagesKeepingPosition();
+    }
+  }
+
+  Future<void> _loadOlderMessagesKeepingPosition() async {
+    _isFetchingOlder = true;
+    // In a reversed ListView, prepending older messages preserves scroll
+    // position automatically with zero jump math.
+    await provider.loadOlderMessages(widget.chatRoom.id);
+    _isFetchingOlder = false;
+  }
+
+  void _scrollToInitialPosition() {
+    if (!_scrollController.hasClients) return;
+
+    final msgs = provider.getMessagesForChatRoom(widget.chatRoom.id);
+    if (msgs.isEmpty) return;
+
+    if (_firstUnreadId != null) {
+      final unreadIdx = msgs.indexWhere((m) => m.id == _firstUnreadId);
+      if (unreadIdx != -1) {
+        // Estimate offset from bottom (reversed list: 0.0 is newest)
+        final maxExtent = _scrollController.position.maxScrollExtent;
+        final ratioFromBottom =
+            msgs.length > 1 ? 1.0 - (unreadIdx / (msgs.length - 1)) : 0.0;
+        _scrollController.jumpTo(
+          (maxExtent * ratioFromBottom).clamp(0.0, maxExtent),
+        );
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final unreadCtx = _firstUnreadKey.currentContext;
+          if (unreadCtx != null && mounted) {
+            Scrollable.ensureVisible(
+              unreadCtx,
+              alignment: 0.05,
+              duration: Duration.zero,
+            );
+          }
+        });
+        return;
+      }
+    }
+
+    // Reversed ListView opens at bottom (offset 0.0) naturally — no jump needed!
+    _scrollController.jumpTo(0.0);
   }
 
 
@@ -80,7 +143,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() {
         _showEmojiPicker = false;
       });
-      // Scroll to bottom when keyboard appears
+      // Scroll to bottom (offset 0.0 in reversed list) when keyboard appears
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scrollToBottom();
       });
@@ -90,8 +153,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void _scrollToBottom() {
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
+        0.0,
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
     }
@@ -99,31 +162,19 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _jumpToBottom() {
     if (_scrollController.hasClients) {
-      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      _scrollController.jumpTo(0.0);
     }
   }
 
   void _checkAndScroll(int currentCount) {
-    if (currentCount > _lastMessageCount) {
+    if (!_isFirstLoad && currentCount > _lastMessageCount) {
       bool isAtBottom = true;
       if (_scrollController.hasClients) {
-        // threshold 150 pixels for better detection
-        isAtBottom =
-            _scrollController.position.pixels >=
-            _scrollController.position.maxScrollExtent - 150;
+        // In reversed ListView, bottom is pixels <= 150
+        isAtBottom = _scrollController.position.pixels <= 150;
       }
 
-      // If it's the very first load of messages, jump to bottom
-      if (_isFirstLoad && currentCount > 0) {
-        _isFirstLoad = false;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Small delay helps to ensure all items have calculated their height (images, etc)
-          Future.delayed(
-            const Duration(milliseconds: 50),
-            () => _jumpToBottom(),
-          );
-        });
-      } else if (isAtBottom || _messageFocusNode.hasFocus) {
+      if (!_isFetchingOlder && (isAtBottom || _messageFocusNode.hasFocus)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _scrollToBottom();
         });
@@ -533,6 +584,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Say hi to ${widget.chatRoom.matchName}!',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -546,19 +599,44 @@ class _ChatScreenState extends State<ChatScreen> {
                   )
                 : ListView.builder(
                     controller: _scrollController,
+                    reverse: true,
                     padding: EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-                    itemCount: messages.length,
+                    itemCount: messages.length +
+                        (chatProvider.isLoadingOlder(widget.chatRoom.id)
+                            ? 1
+                            : 0),
                     itemBuilder: (context, index) {
-                      final message = messages[index];
+                      final showingLoader =
+                          chatProvider.isLoadingOlder(widget.chatRoom.id);
+                      // In reversed list, oldest item (loader) sits at the last index
+                      if (showingLoader && index == messages.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        );
+                      }
+
+                      final msgIndex = messages.length - 1 - index;
+                      final message = messages[msgIndex];
                       final isMe =
                           message.senderId == chatProvider.currentUserId;
                       final showDate =
-                          index == 0 ||
+                          msgIndex == 0 ||
                           !_isSameDay(
-                            messages[index - 1].timestamp.toLocal(),
+                            messages[msgIndex - 1].timestamp.toLocal(),
                             message.timestamp.toLocal(),
                           );
+                      final isFirstUnread =
+                          _firstUnreadId != null && message.id == _firstUnreadId;
+
                       return Column(
+                        key: isFirstUnread ? _firstUnreadKey : null,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (showDate)
@@ -585,6 +663,31 @@ class _ChatScreenState extends State<ChatScreen> {
                                           ? Colors.grey.shade300
                                           : Colors.grey.shade700,
                                       fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (isFirstUnread)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Center(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    'Unread messages',
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -1246,6 +1349,7 @@ class _ChatScreenState extends State<ChatScreen> {
     Navigator.pushNamed(context, RouteNames.matchDetails, arguments: {
       'match': profile,
       'fromChatRoom': true,
+      'roomId': widget.chatRoom.id,
     });
   }
 

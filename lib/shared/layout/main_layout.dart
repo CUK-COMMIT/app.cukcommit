@@ -21,8 +21,6 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
-  bool _allowSwipe = true;
-
   void _onItemTapped(int index, BuildContext context) {
     final shell = MainShellScope.maybeOf(context);
     if (shell != null) {
@@ -48,57 +46,17 @@ class _MainLayoutState extends State<MainLayout> {
     }
   }
 
-  void _handleSwipe(DragEndDetails details) {
-    if (!_allowSwipe) return;
-    final lock = DiscoverSwipeLock.of(context)?.value ?? false;
-    if (lock) return;
-
-    final velocity = details.primaryVelocity ?? 0;
-
-    if (velocity > 250) {
-      final newIndex = (widget.currentIndex - 1).clamp(0, 3);
-      _onItemTapped(newIndex, context);
-  } else if (velocity < -250) {
-    final newIndex = (widget.currentIndex + 1).clamp(0, 3);
-    _onItemTapped(newIndex, context);
-  }
-}
-
-
   @override
   Widget build(BuildContext context) {
     final shell = MainShellScope.maybeOf(context);
     if (shell != null) {
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: (_) => _allowSwipe = true,
-        onHorizontalDragUpdate: (details) {
-          if (details.delta.dx.abs() < details.delta.dy.abs()) {
-            _allowSwipe = false;
-          }
-        },
-        onHorizontalDragEnd: _handleSwipe,
-        child: widget.child,
-      );
+      return widget.child;
     }
 
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-
-        // lock swipe when inner widgets (like image swipers) are dragging
-        onHorizontalDragStart: (_) => _allowSwipe = true,
-        onHorizontalDragUpdate: (details) {
-          if (details.delta.dx.abs() < details.delta.dy.abs()) {
-            _allowSwipe = false; // vertical scroll → do not trigger page swipe
-          }
-        },
-        onHorizontalDragEnd: _handleSwipe,
-
-        child: widget.child,
-      ),
+      body: widget.child,
 
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

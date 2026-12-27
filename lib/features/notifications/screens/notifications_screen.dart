@@ -3,6 +3,7 @@ import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
 // import 'package:cuk_commit/features/chat/models/chat_room.dart';
 import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
+import 'package:cuk_commit/features/matching/screens/like_preview_screen.dart';
 import 'package:cuk_commit/features/notifications/models/notification_model.dart';
 import 'package:cuk_commit/features/notifications/providers/notification_provider.dart';
 import 'package:cuk_commit/shared/layout/main_layout.dart';
@@ -309,7 +310,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         break;
 
       case NotificationType.like:
-        Navigator.pushNamed(context, RouteNames.discover);
+        final likerId = n.targetUserId;
+        if (likerId != null && likerId.isNotEmpty) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => LikePreviewScreen(
+                likerUserId: likerId,
+                notificationId: n.id,
+              ),
+            ),
+          );
+        } else {
+          Navigator.pushNamed(context, RouteNames.discover);
+        }
         break;
 
       case NotificationType.message:

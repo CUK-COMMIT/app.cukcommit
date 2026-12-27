@@ -51,6 +51,15 @@ class OnboardingRepository {
         "updated_at": DateTime.now().toIso8601String(),
       }),
     );
+
+    try {
+      await _client.functions.invoke(
+        'generateEmbedding',
+        body: {'user_id': user.id},
+      );
+    } catch (_) {
+      // A failed embedding shouldn't block saving the profile.
+    }
   }
 
   // ============================

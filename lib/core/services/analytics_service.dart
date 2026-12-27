@@ -37,6 +37,13 @@ class AnalyticsService {
       ..debug = kDebugMode
       ..captureApplicationLifecycleEvents = true;
 
+    // Enable automatic Error Tracking (Flutter, Dart async, isolates, native)
+    config.errorTrackingConfig.captureFlutterErrors = true;
+    config.errorTrackingConfig.capturePlatformDispatcherErrors = true;
+    config.errorTrackingConfig.captureIsolateErrors = true;
+    config.errorTrackingConfig.captureNativeExceptions = true;
+    config.errorTrackingConfig.captureSilentFlutterErrors = false;
+
     try {
       await Posthog().setup(config);
       _initialized = true;
@@ -83,6 +90,24 @@ class AnalyticsService {
       );
     } catch (e) {
       debugPrint('AnalyticsService.capture($eventName) failed: $e');
+    }
+  }
+
+  /// Manually report a caught exception to PostHog Error Tracking.
+  Future<void> captureException(
+    Object error, {
+    StackTrace? stackTrace,
+    Map<String, Object>? properties,
+  }) async {
+    if (!_initialized) return;
+    try {
+      await Posthog().captureException(
+        error: error,
+        stackTrace: stackTrace,
+        properties: properties,
+      );
+    } catch (e) {
+      debugPrint('AnalyticsService.captureException failed: $e');
     }
   }
 

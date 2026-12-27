@@ -20,7 +20,14 @@ class ChatProvider with ChangeNotifier {
   List<ChatRoom> _chatRooms = [];
   Map<String, List<ChatMessage>> _messages = {};
   final Map<String, RealtimeChannel> _channels = {};
+  final Map<String, bool> _hasMoreMessages = {};
+  final Map<String, bool> _isLoadingOlder = {};
+  final Map<String, String?> _firstUnreadMessageId = {};
   String? _activeRoomId;
+
+  bool hasMoreMessages(String roomId) => _hasMoreMessages[roomId] ?? true;
+  bool isLoadingOlder(String roomId) => _isLoadingOlder[roomId] ?? false;
+  String? firstUnreadMessageId(String roomId) => _firstUnreadMessageId[roomId];
 
   bool _isLoading = false;
   String? _error;
@@ -57,6 +64,9 @@ class ChatProvider with ChangeNotifier {
         // Give a tiny moment for network to stabilize
         Future.delayed(const Duration(seconds: 1), () {
           refreshChatRooms();
+          if (_activeRoomId != null) {
+            loadMessages(_activeRoomId!);
+          }
           _flushPendingMessages();
           _flushPendingDeletes();
         });
@@ -91,6 +101,84 @@ class ChatProvider with ChangeNotifier {
 
   bool _hasGlobalSubscription = false;
 
+  void _handleIncomingMessagePayload(Map<String, dynamic> m) {
+    final roomId = m['room_id'] as String?;
+    final msgId = m['id']?.toString();
+    if (roomId == null || msgId == null || msgId.isEmpty) return;
+
+    final roomIndex = _chatRooms.indexWhere((r) => r.id == roomId);
+    if (roomIndex == -1) return; // Room doesn't belong to current user
+
+    final isFromOtherUser = m['sender_id'] != currentUserId;
+    final isActiveRoom = _activeRoomId == roomId;
+
+    final msg = ChatMessage(
+      id: msgId,
+      senderId: m['sender_id'],
+      receiverId: '',
+      content: m['content'] ?? '',
+      mediaUrl: m['media_url'],
+      messageType: _parseType(m['message_type']),
+      replyToId: m['reply_to_id'],
+      replyToSenderId: m['reply_to_sender_id'],
+      replyToContent: m['reply_to_content'],
+      timestamp: DateTime.parse(m['created_at']).toLocal(),
+      isRead: (isActiveRoom && isFromOtherUser) ? true : (m['is_read'] ?? false),
+    );
+
+    final list = _messages.putIfAbsent(roomId, () => []);
+
+    // Strict deduplication by message ID (prevents double-counting & duplicates)
+    final existingIdx = list.indexWhere((e) => e.id == msg.id);
+    final isNewMessage = existingIdx == -1;
+
+    if (existingIdx != -1) {
+      list[existingIdx] = list[existingIdx].copyWith(
+        isRead: msg.isRead || list[existingIdx].isRead,
+      );
+    } else {
+      // Remove any optimistic local copy of the same message
+      list.removeWhere(
+        (e) =>
+            e.id.startsWith('local-') &&
+            e.content == msg.content &&
+            e.senderId == msg.senderId,
+      );
+      list.add(msg);
+    }
+
+    if (isActiveRoom && isFromOtherUser && isNewMessage) {
+      // Mark as read in DB immediately so it is never recounted later
+      safeRequest(
+        () => _supabase.rpc('mark_room_read', params: {'rid': roomId}),
+      );
+      for (int i = 0; i < list.length; i++) {
+        if (list[i].senderId != currentUserId && !list[i].isRead) {
+          list[i] = list[i].copyWith(isRead: true);
+        }
+      }
+    }
+
+    // Move room to top and compute exact unread count without doubling
+    final room = _chatRooms[roomIndex];
+    int nextUnread = room.unreadCount;
+    if (isActiveRoom) {
+      nextUnread = 0;
+    } else if (isNewMessage && isFromOtherUser && !msg.isRead) {
+      nextUnread = room.unreadCount + 1;
+    }
+
+    final updatedRoom = room.copyWith(
+      lastMessage: msg,
+      lastActivity: msg.timestamp,
+      unreadCount: nextUnread,
+    );
+
+    _chatRooms.removeAt(roomIndex);
+    _chatRooms.insert(0, updatedRoom);
+    notifyListeners();
+  }
+
   void _subscribeToGlobalMessages() {
     if (_hasGlobalSubscription) return;
     _hasGlobalSubscription = true;
@@ -103,47 +191,10 @@ class ChatProvider with ChangeNotifier {
             schema: 'public',
             table: 'messages',
             callback: (payload) {
-              final m = payload.newRecord;
-              final roomId = m['room_id'] as String;
-
-              // If we are active in this room, _subscribeToRoom handles it.
-              if (_activeRoomId == roomId) return;
-
-              // FILTER: Only process if this room belongs to the current user
-              final index = _chatRooms.indexWhere((r) => r.id == roomId);
-              if (index == -1) {
-                // Room not found in user's chat list, ignore this message
-                return;
-              }
-
-              final msg = ChatMessage(
-                id: m['id'],
-                senderId: m['sender_id'],
-                receiverId: '',
-                content: m['content'] ?? '',
-                mediaUrl: m['media_url'],
-                messageType: _parseType(m['message_type']),
-                replyToId: m['reply_to_id'],
-                replyToSenderId: m['reply_to_sender_id'],
-                replyToContent: m['reply_to_content'],
-                timestamp: DateTime.parse(m['created_at']).toLocal(),
-                isRead: m['is_read'] ?? false,
-              );
-
-              // Update existing room
-              final room = _chatRooms[index];
-              _messages.putIfAbsent(roomId, () => []);
-              _messages[roomId]!.add(msg);
-
-              final updatedRoom = room.copyWith(
-                lastMessage: msg,
-                lastActivity: msg.timestamp,
-                unreadCount: _calcUnread(roomId),
-              );
-
-              _chatRooms.removeAt(index);
-              _chatRooms.insert(0, updatedRoom);
-              notifyListeners();
+              // Always handle via unified deduped handler so even if a
+              // room-specific channel stalled, messages appear in real time
+              // (fixes Issue #7).
+              _handleIncomingMessagePayload(payload.newRecord);
             },
           )
           .onPostgresChanges(
@@ -428,7 +479,7 @@ class ChatProvider with ChangeNotifier {
     _activeRoomId = null;
   }
 
-  // ================= LOAD MESSAGES =================
+  // ================= LOAD MESSAGES (PAGINATED) =================
   Future<void> loadMessages(String roomId) async {
     _activeRoomId = roomId;
     _subscribeToRoom(roomId);
@@ -441,9 +492,15 @@ class ChatProvider with ChangeNotifier {
     _flushPendingDeletes();
 
     try {
-      // 1. Fetch Remote
+      // 1. Fetch latest page (~2–3 screens worth)
+      const pageSize = ChatRepository.defaultMessagePageSize;
       final msgs =
-          await safeRequest(() => _repository.getChatMessages(roomId)) ?? [];
+          await safeRequest(
+            () => _repository.getChatMessages(roomId, limit: pageSize),
+          ) ??
+          [];
+
+      _hasMoreMessages[roomId] = msgs.length >= pageSize;
 
       // 2. Fetch Pending
       final pendingMaps = await _repository.getPendingMessages();
@@ -452,7 +509,7 @@ class ChatProvider with ChangeNotifier {
           .map((x) => ChatMessage.fromMap(x['message']))
           .toList();
 
-      // 3. Merge (Pending at end, but sort by timestamp to be sure)
+      // 3. Merge & deduplicate by ID
       final allMsgs = [...msgs];
       for (final p in pendingMsgs) {
         if (!allMsgs.any((m) => m.id == p.id)) {
@@ -461,11 +518,16 @@ class ChatProvider with ChangeNotifier {
       }
       allMsgs.sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
+      // Capture the first unread incoming message BEFORE marking read locally.
+      // If none exist, ChatScreen opens at the bottom (latest message).
+      final firstUnread = allMsgs
+          .where((m) => m.senderId != currentUserId && !m.isRead)
+          .firstOrNull;
+      _firstUnreadMessageId[roomId] = firstUnread?.id;
+
       // MARK AS READ LOCALLY FIRST (instant UI)
-      // int markedAsRead = 0;
       final updated = allMsgs.map((m) {
         if (m.senderId != currentUserId && !m.isRead) {
-          // markedAsRead++;
           return m.copyWith(isRead: true);
         }
         return m;
@@ -474,16 +536,14 @@ class ChatProvider with ChangeNotifier {
       _messages[roomId] = updated;
       notifyListeners();
 
-      // THEN update DB in background
-      // _repository.markMessagesAsRead(roomId, currentUserId);
-      // await _supabase.rpc('mark_room_read', params: {'rid': roomId});
+      // THEN update DB in background so read messages aren't recounted later
+      safeRequest(
+        () => _supabase.rpc('mark_room_read', params: {'rid': roomId}),
+      );
 
       // Reset unread count in chat list
       final index = _chatRooms.indexWhere((r) => r.id == roomId);
       if (index != -1) {
-        // print(
-        //   'DEBUG loadMessages: Marked $markedAsRead messages as read, setting unread count to 0',
-        // );
         _chatRooms[index] = _chatRooms[index].copyWith(unreadCount: 0);
         notifyListeners();
       }
@@ -511,6 +571,57 @@ class ChatProvider with ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+  }
+
+  /// Lazily loads the next page of older messages when scrolling near the top.
+  /// Returns the number of newly prepended messages.
+  Future<int> loadOlderMessages(String roomId) async {
+    if ((_isLoadingOlder[roomId] ?? false) ||
+        !(_hasMoreMessages[roomId] ?? true)) {
+      return 0;
+    }
+
+    final current = _messages[roomId] ?? [];
+    if (current.isEmpty) return 0;
+
+    final oldest = current.first.timestamp;
+    const pageSize = ChatRepository.defaultMessagePageSize;
+
+    _isLoadingOlder[roomId] = true;
+    notifyListeners();
+
+    int added = 0;
+    try {
+      final older =
+          await safeRequest(
+            () => _repository.getChatMessages(
+              roomId,
+              limit: pageSize,
+              before: oldest,
+            ),
+          ) ??
+          [];
+
+      _hasMoreMessages[roomId] = older.length >= pageSize;
+
+      final existingIds = current.map((m) => m.id).toSet();
+      final uniqueOlder =
+          older.where((m) => !existingIds.contains(m.id)).toList();
+      added = uniqueOlder.length;
+
+      if (added > 0) {
+        final merged = [...uniqueOlder, ...current];
+        merged.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+        _messages[roomId] = merged;
+      }
+    } catch (e) {
+      debugPrint('ChatProvider.loadOlderMessages error: $e');
+    } finally {
+      _isLoadingOlder[roomId] = false;
+      notifyListeners();
+    }
+
+    return added;
   }
 
   // void leaveChat() {
@@ -720,83 +831,7 @@ class ChatProvider with ChangeNotifier {
               value: roomId,
             ),
             callback: (payload) async {
-              final m = payload.newRecord;
-              // if (m == null) return;
-              // print(
-              //   'Provider: Realtime INSERT for message ${m['id']} in room $roomId',
-              // );
-
-              // final roomIdFromMsg = m['room_id'];
-
-              final msg = ChatMessage(
-                id: m['id'],
-                senderId: m['sender_id'],
-                receiverId: '',
-                content: m['content'] ?? '',
-                mediaUrl: m['media_url'],
-                messageType: _parseType(m['message_type']),
-                replyToId: m['reply_to_id'],
-                replyToSenderId: m['reply_to_sender_id'],
-                replyToContent: m['reply_to_content'],
-                timestamp: DateTime.parse(m['created_at']).toLocal(),
-                isRead: m['is_read'] ?? false,
-              );
-
-              final list = _messages[roomId] ?? [];
-
-              // Remove optimistic copy
-              list.removeWhere(
-                (e) =>
-                    e.id.startsWith('local-') &&
-                    e.content == msg.content &&
-                    e.senderId == msg.senderId,
-              );
-
-              list.add(msg);
-
-              final isActiveRoom = _activeRoomId == roomId;
-              final isFromOtherUser = msg.senderId != currentUserId;
-
-              // READ LOGIC - mark as read BEFORE updating _messages
-              if (isActiveRoom && isFromOtherUser) {
-                // 1. Instantly mark in DB
-                // await _supabase.rpc('mark_room_read', params: {'rid': roomId});
-
-                // 2. Instantly mark locally
-                for (int i = 0; i < list.length; i++) {
-                  if (list[i].senderId != currentUserId) {
-                    list[i] = list[i].copyWith(isRead: true);
-                  }
-                }
-              }
-
-              // Update _messages AFTER marking as read
-              _messages[roomId] = list;
-
-              // Move room to top and update unread count in one operation
-              final i = _chatRooms.indexWhere((r) => r.id == roomId);
-              if (i != -1) {
-                final currentUnread = isActiveRoom && isFromOtherUser
-                    ? 0
-                    : (isFromOtherUser
-                          ? _calcUnread(roomId)
-                          : _chatRooms[i].unreadCount);
-
-                // print(
-                //   'DEBUG: New message in room $roomId, isActiveRoom=$isActiveRoom, isFromOtherUser=$isFromOtherUser, currentUnread=$currentUnread',
-                // );
-
-                final room = _chatRooms
-                    .removeAt(i)
-                    .copyWith(
-                      lastMessage: msg,
-                      lastActivity: msg.timestamp,
-                      unreadCount: currentUnread,
-                    );
-                _chatRooms.insert(0, room);
-              }
-
-              notifyListeners();
+              _handleIncomingMessagePayload(payload.newRecord);
             },
           )
           .onPostgresChanges(
@@ -846,10 +881,13 @@ class ChatProvider with ChangeNotifier {
               if (index == -1) return;
 
               if (list[index].isRead != m['is_read']) {
-                // print(
-                //   'Room Realtime: Message $msgId read status changed to ${m['is_read']}',
-                // );
                 list[index] = list[index].copyWith(isRead: m['is_read']);
+                final roomIndex = _chatRooms.indexWhere((r) => r.id == roomId);
+                if (roomIndex != -1) {
+                  _chatRooms[roomIndex] = _chatRooms[roomIndex].copyWith(
+                    unreadCount: _calcUnread(roomId),
+                  );
+                }
                 notifyListeners();
               }
             },
@@ -862,9 +900,17 @@ class ChatProvider with ChangeNotifier {
 
   int _calcUnread(String roomId) {
     final list = _messages[roomId] ?? [];
-    return list
-        .where((m) => m.senderId != currentUserId && m.isRead == false)
-        .length;
+    final seenIds = <String>{};
+    int count = 0;
+    for (final m in list) {
+      if (m.senderId != currentUserId &&
+          m.isRead == false &&
+          !m.id.startsWith('local-') &&
+          seenIds.add(m.id)) {
+        count++;
+      }
+    }
+    return count;
   }
 
   void toggleSelection(String id) {
@@ -1136,6 +1182,9 @@ class ChatProvider with ChangeNotifier {
     _connectivitySub?.cancel();
     _connectivitySub = null;
 
+    // Stop presence channel
+    await PresenceService().stop();
+
     // Clear active room
     clearActiveRoom(_activeRoomId);
 
@@ -1162,6 +1211,7 @@ class ChatProvider with ChangeNotifier {
     }
     _channels.clear();
     _connectivitySub?.cancel();
+    PresenceService().stop();
     clearActiveRoom(_activeRoomId);
     super.dispose();
   }

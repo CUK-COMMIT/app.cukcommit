@@ -57,12 +57,20 @@ class MatchingRepository {
     final user = _client.auth.currentUser;
     if (user == null) throw Exception("Not logged in");
 
-    final res = await safeApi(
-      () => _client.functions.invoke(
-        'getMatches',
-        body: {'user_id': user.id, 'limit': 20, 'offset': 0},
-      ),
-    );
+    final FunctionResponse? res;
+    try {
+      res = await safeApi(
+        () => _client.functions.invoke(
+          'getMatches',
+          body: {'user_id': user.id, 'limit': 20, 'offset': 0},
+        ),
+      );
+    } on FunctionException catch (e) {
+      if (e.status == 429) {
+        return []; // Provider treats empty list as cooldown
+      }
+      rethrow;
+    }
 
     if (kDebugMode) debugPrint('Matching Repository: ${res?.toString()}');
     if (res == null || res.status != 200) {

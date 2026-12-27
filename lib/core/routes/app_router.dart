@@ -208,10 +208,12 @@ class AppRouter {
         final args = settings.arguments as Map<String, dynamic>?;
         final MatchResult match = args?['match'] as MatchResult;
         final bool fromChatRoom = args?['fromChatRoom'] as bool? ?? false;
+        final String? roomId = args?['roomId'] as String?;
         return _smoothRoute(
           MatchDetailsScreen(
             match: match,
             fromChatRoom: fromChatRoom,
+            roomId: roomId,
           ),
           settings: settings,
         );

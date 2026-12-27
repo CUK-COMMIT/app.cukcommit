@@ -179,25 +179,33 @@ class ChatRepository {
     return (data[roomId] as List).map((m) => ChatMessage.fromMap(m)).toList();
   }
 
-  Future<List<ChatMessage>> getChatMessages(String roomId) async {
-    final uid = _client.auth.currentUser!.id;
-    // print('Repo: Fetching messages for room: $roomId, user: $uid');
+  static const int defaultMessagePageSize = 30;
 
-    final res = await safeApi(
-      () => _client
+  Future<List<ChatMessage>> getChatMessages(
+    String roomId, {
+    int limit = defaultMessagePageSize,
+    DateTime? before,
+  }) async {
+    final uid = _client.auth.currentUser!.id;
+
+    final res = await safeApi(() {
+      var query = _client
           .from('messages')
           .select()
           .eq('room_id', roomId)
           .eq('deleted_for_everyone', false)
-          .not('deleted_for', 'cs', '{$uid}')
-          .order('created_at'),
-    );
+          .not('deleted_for', 'cs', '{$uid}');
+
+      if (before != null) {
+        query = query.lt('created_at', before.toUtc().toIso8601String());
+      }
+
+      return query.order('created_at', ascending: false).limit(limit);
+    });
 
     if (res == null) return [];
 
-    // print('Repo: Found ${(res as List).length} messages for room: $roomId');
-
-    return (res as List).map((m) {
+    final items = (res as List).map((m) {
       return ChatMessage(
         id: m['id'],
         content: m['content'] ?? '',
@@ -209,9 +217,66 @@ class ChatRepository {
         senderId: m['sender_id'],
         receiverId: '',
         timestamp: DateTime.parse(m['created_at']).toLocal(),
-        isRead: m['is_read'],
+        isRead: m['is_read'] ?? false,
       );
     }).toList();
+
+    // Return oldest -> newest for chat ListView display
+    return items.reversed.toList();
+  }
+
+  /// Fetches all non-deleted image and video messages in [roomId], newest first.
+  Future<List<ChatMessage>> getRoomMedia(String roomId, String userId) async {
+    final res = await safeApi(() {
+      return _client
+          .from('messages')
+          .select('''
+            id,
+            content,
+            media_url,
+            message_type,
+            created_at,
+            sender_id,
+            is_read,
+            deleted_for,
+            deleted_for_everyone
+          ''')
+          .eq('room_id', roomId)
+          .inFilter('message_type', ['image', 'video'])
+          .not('media_url', 'is', null)
+          .order('created_at', ascending: false);
+    });
+
+    if (res == null) return [];
+
+    final List<ChatMessage> items = [];
+    for (final m in (res as List)) {
+      if (m['deleted_for_everyone'] == true) continue;
+      final deletedFor = m['deleted_for'];
+      if (deletedFor is List && deletedFor.contains(userId)) continue;
+      if (deletedFor is String && deletedFor.contains(userId)) continue;
+
+      String? url = m['media_url']?.toString();
+      if (url == null || url.isEmpty) continue;
+      if (!url.startsWith('http')) {
+        url = SupabaseStorageService.publicUrl(url);
+      }
+
+      items.add(
+        ChatMessage(
+          id: m['id'] ?? '',
+          content: m['content'] ?? '',
+          mediaUrl: url,
+          messageType: _parseType(m['message_type']),
+          senderId: m['sender_id'] ?? '',
+          receiverId: '',
+          timestamp: DateTime.parse(m['created_at']).toLocal(),
+          isRead: m['is_read'] ?? false,
+        ),
+      );
+    }
+
+    return items;
   }
 
   // ================= SEND TEXT =================

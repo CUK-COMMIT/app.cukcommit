@@ -1,10 +1,15 @@
 // matching/screens
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cuk_commit/core/enums/message_type.dart';
 import 'package:cuk_commit/core/services/sharing_service.dart';
+import 'package:cuk_commit/features/chat/models/chat_message.dart';
+import 'package:cuk_commit/features/chat/repositories/chat_repository.dart';
 // import 'package:cuk_commit/features/matching/providers/matching_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/color_constants.dart';
 import '../../icebreaker/models/icebreaker.dart';
@@ -14,11 +19,13 @@ import '../models/match_result.dart';
 class MatchDetailsScreen extends StatefulWidget {
   final MatchResult match;
   final bool fromChatRoom;
+  final String? roomId;
 
   const MatchDetailsScreen({
     super.key,
     required this.match,
     this.fromChatRoom = false,
+    this.roomId,
   });
 
   @override
@@ -28,6 +35,8 @@ class MatchDetailsScreen extends StatefulWidget {
 class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
   late PageController _pageController;
   int _currentPage = 0;
+  List<ChatMessage> _sharedMedia = [];
+  bool _loadingMedia = false;
 
   @override
   void initState() {
@@ -39,9 +48,221 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
           context,
           listen: false,
         ).loadMatchAnswers(widget.match.id);
-
       }
     });
+    if (widget.fromChatRoom && widget.roomId != null) {
+      _loadSharedMedia();
+    }
+  }
+
+  Future<void> _loadSharedMedia() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    final roomId = widget.roomId;
+    if (userId == null || roomId == null) return;
+
+    setState(() => _loadingMedia = true);
+    final media = await ChatRepository().getRoomMedia(roomId, userId);
+    if (!mounted) return;
+    setState(() {
+      _sharedMedia = media;
+      _loadingMedia = false;
+    });
+  }
+
+  Future<void> _openMediaItem(ChatMessage item) async {
+    final url = item.mediaUrl;
+    if (url == null || url.isEmpty) return;
+
+    if (item.messageType == MessageType.video) {
+      final uri = Uri.tryParse(url);
+      if (uri != null) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      return;
+    }
+
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Center(
+                child: CachedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.pop(dialogCtx),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openAllSharedMedia() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _SharedMediaScreen(
+          matchName: widget.match.name,
+          media: _sharedMedia,
+          onTapItem: _openMediaItem,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMediaThumbnail(ChatMessage item, bool isDarkMode, {double? size}) {
+    final isVideo = item.messageType == MessageType.video;
+    final url = item.mediaUrl ?? '';
+
+    return GestureDetector(
+      onTap: () => _openMediaItem(item),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: size,
+          height: size,
+          color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+          child: isVideo
+              ? Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(
+                      color: isDarkMode
+                          ? Colors.grey.shade800
+                          : Colors.grey.shade300,
+                    ),
+                    const Center(
+                      child: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: Colors.black54,
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                    const Positioned(
+                      left: 6,
+                      bottom: 6,
+                      child: Icon(
+                        Icons.videocam_rounded,
+                        color: Colors.white70,
+                        size: 14,
+                      ),
+                    ),
+                  ],
+                )
+              : CachedNetworkImage(
+                  imageUrl: url,
+                  fit: BoxFit.cover,
+                  memCacheWidth: 300,
+                  placeholder: (_, __) => Container(
+                    color: isDarkMode
+                        ? Colors.grey.shade800
+                        : Colors.grey.shade200,
+                  ),
+                  errorWidget: (_, __, ___) => const Icon(
+                    Icons.broken_image_outlined,
+                    size: 24,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSharedMediaSection(bool isDarkMode, TextTheme textTheme) {
+    if (!widget.fromChatRoom || widget.roomId == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: _sharedMedia.isNotEmpty ? _openAllSharedMedia : null,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Text(
+                    'Shared Media',
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (!_loadingMedia) ...[
+                    Text(
+                      '${_sharedMedia.length}',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: isDarkMode
+                            ? Colors.grey.shade400
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                    if (_sharedMedia.isNotEmpty)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: isDarkMode
+                            ? Colors.grey.shade400
+                            : Colors.grey.shade600,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_loadingMedia)
+            const SizedBox(
+              height: 88,
+              child: Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else if (_sharedMedia.isEmpty)
+            Text(
+              'No photos or videos shared yet.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: isDarkMode
+                    ? Colors.grey.shade400
+                    : Colors.grey.shade600,
+              ),
+            )
+          else
+            SizedBox(
+              height: 88,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _sharedMedia.length > 10 ? 10 : _sharedMedia.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, index) {
+                  final item = _sharedMedia[index];
+                  return _buildMediaThumbnail(item, isDarkMode, size: 88);
+                },
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -265,7 +486,8 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                           style: textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
-                          softWrap: true,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       // if (widget.match.isOnline) ...[
@@ -334,6 +556,8 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
                   Text(widget.match.bio, style: textTheme.bodyLarge),
 
                   const SizedBox(height: 24),
+
+                  _buildSharedMediaSection(isDarkMode, textTheme),
 
                   if (widget.match.badges.isNotEmpty) ...[
                     Text(
@@ -590,6 +814,8 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
           children: [
             Text(
               'Share ${widget.match.name}\'s Profile',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
@@ -651,6 +877,144 @@ class _MatchDetailsScreenState extends State<MatchDetailsScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SharedMediaScreen extends StatelessWidget {
+  final String matchName;
+  final List<ChatMessage> media;
+  final Future<void> Function(ChatMessage item) onTapItem;
+
+  const _SharedMediaScreen({
+    required this.matchName,
+    required this.media,
+    required this.onTapItem,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final photos =
+        media.where((m) => m.messageType == MessageType.image).toList();
+    final videos =
+        media.where((m) => m.messageType == MessageType.video).toList();
+
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: isDarkMode
+            ? AppColors.backgroundDark
+            : Colors.grey.shade50,
+        appBar: AppBar(
+          title: Text(
+            '$matchName\'s Media',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'All'),
+              Tab(text: 'Photos'),
+              Tab(text: 'Videos'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _buildGrid(media, isDarkMode, 'No shared media yet.'),
+            _buildGrid(photos, isDarkMode, 'No shared photos yet.'),
+            _buildGrid(videos, isDarkMode, 'No shared videos yet.'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGrid(
+    List<ChatMessage> items,
+    bool isDarkMode,
+    String emptyLabel,
+  ) {
+    if (items.isEmpty) {
+      return Center(
+        child: Text(
+          emptyLabel,
+          style: TextStyle(
+            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+          ),
+        ),
+      );
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.all(6),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 4,
+        mainAxisSpacing: 4,
+      ),
+      itemCount: items.length,
+      itemBuilder: (_, index) {
+        final item = items[index];
+        final isVideo = item.messageType == MessageType.video;
+        final url = item.mediaUrl ?? '';
+
+        return GestureDetector(
+          onTap: () => onTapItem(item),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+              child: isVideo
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(
+                          color: isDarkMode
+                              ? Colors.grey.shade800
+                              : Colors.grey.shade300,
+                        ),
+                        const Center(
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                        const Positioned(
+                          left: 6,
+                          bottom: 6,
+                          child: Icon(
+                            Icons.videocam_rounded,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
+                        ),
+                      ],
+                    )
+                  : CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 360,
+                      placeholder: (_, __) => Container(
+                        color: isDarkMode
+                            ? Colors.grey.shade800
+                            : Colors.grey.shade200,
+                      ),
+                      errorWidget: (_, __, ___) => const Icon(
+                        Icons.broken_image_outlined,
+                        size: 24,
+                      ),
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

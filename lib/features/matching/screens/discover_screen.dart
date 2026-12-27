@@ -1,5 +1,6 @@
 import 'package:cuk_commit/core/constants/color_constants.dart';
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/core/services/sharing_service.dart';
 import 'package:cuk_commit/core/services/supabase_storage_service.dart';
 import 'package:cuk_commit/features/matching/models/match_result.dart';
@@ -68,8 +69,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     _imagePageController = PageController();
     _swipeLock = ValueNotifier(false);
 
-    // Refresh matches when screen loads
+    // Refresh matches and request notification permission once on Discover
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      PushNotificationService.instance.requestNotificationPermission();
       final provider = context.read<MatchingProvider>();
       await provider.loadDiscoverMatches(); // NEW method
     });
@@ -235,39 +237,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 child: ScaleTransition(
                   scale: _scaleAnimation,
                   child: ImageGestureDetector(
-                    onHorizontalDragStart: (_) => _swipeLock.value = true,
-                    onTap: () async {
-                      final result = await Navigator.pushNamed(
-                        context,
-                        RouteNames.matchDetails,
-                        arguments: {'match': profile, 'fromChatRoom': false},
-                      );
-
-                      //handle the result
-                      if (!mounted) return;
-                      if (result == "like") {
-                        await context.read<MatchingProvider>().likeCurrent();
-                      } else if (result == "dislike") {
-                        await context.read<MatchingProvider>().dislikeCurrent();
-                        // } else if (result == "superlike") {
-                        //   await context
-                        //       .read<MatchingProvider>()
-                        //       .superLikeCurrent();
-                        // if (!mounted) return;
-                        // ScaffoldMessenger.of(context).showSnackBar(
-                        //   SnackBar(
-                        //     content: const Text("Superlike!"),
-                        //     backgroundColor: Colors.amber,
-                        //     behavior: SnackBarBehavior.floating,
-                        //     shape: RoundedRectangleBorder(
-                        //       borderRadius: BorderRadius.circular(16),
-                        //     ),
-                        //     margin: const EdgeInsets.all(10),
-                        //     duration: const Duration(seconds: 1),
-                        //   ),
-                        // );
-                      } else if (result == "report") {
-                        await context.read<MatchingProvider>().reportCurrent();
+                    onTap: () => _openProfileDetails(profile),
+                    onVerticalDragEnd: (details) {
+                      final velocity = details.primaryVelocity ?? 0;
+                      if (velocity < -250) {
+                        _openProfileDetails(profile);
                       }
                     },
                     onTapLeft: () {
@@ -287,19 +261,19 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       }
                     },
                     onHorizontalDragEnd: (details) {
-                      _swipeLock.value = false;
-                      if (details.primaryVelocity! > 0) {
+                      final velocity = details.primaryVelocity ?? 0;
+                      if (velocity > 0) {
                         if (_currentImagePage > 0) {
                           _imagePageController.previousPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
                           );
                         }
-                      } else if (details.primaryVelocity! < 0) {
+                      } else if (velocity < 0) {
                         if (_currentImagePage < profile.images.length - 1) {
                           _imagePageController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutCubic,
                           );
                         }
                       }
@@ -373,18 +347,20 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                 ),
                               ),
 
-                              // gradient overaly
+                              // gradient overlay (IgnorePointer so photo swipes pass through)
                               Positioned.fill(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withOpacity(0.8),
-                                      ],
-                                      stops: const [0.6, 1.0],
+                                child: IgnorePointer(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.transparent,
+                                          Colors.black.withValues(alpha: 0.8),
+                                        ],
+                                        stops: const [0.6, 1.0],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -568,8 +544,16 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
             ),
 
-            // action button
-            Container(
+            // action button (swipe up anywhere here also opens profile details)
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (velocity < -250) {
+                  _openProfileDetails(profile);
+                }
+              },
+              child: Container(
               padding: EdgeInsets.symmetric(horizontal: 40, vertical: 20),
               decoration: BoxDecoration(
                 color: isDarkMode ? Colors.grey.shade900 : Colors.white,
@@ -625,6 +609,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                   //   isDarkMode: isDarkMode,
                   // ),
                 ],
+              ),
               ),
             ),
           ],
@@ -907,11 +892,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.pushNamed(
-                  context,
-                  RouteNames.matchDetails,
-                  arguments: profile,
-                );
+                _openProfileDetails(profile);
               },
             ),
             ListTile(
@@ -933,5 +914,22 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _openProfileDetails(MatchResult profile) async {
+    final result = await Navigator.pushNamed(
+      context,
+      RouteNames.matchDetails,
+      arguments: {'match': profile, 'fromChatRoom': false},
+    );
+
+    if (!mounted) return;
+    if (result == "like") {
+      await context.read<MatchingProvider>().likeCurrent();
+    } else if (result == "dislike") {
+      await context.read<MatchingProvider>().dislikeCurrent();
+    } else if (result == "report") {
+      await context.read<MatchingProvider>().reportCurrent();
+    }
   }
 }

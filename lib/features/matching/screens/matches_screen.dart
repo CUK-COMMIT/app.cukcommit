@@ -128,6 +128,7 @@ class MatchesScreen extends StatelessWidget {
                                       : AppColors.textPrimaryLight,
                                   fontWeight: FontWeight.w600,
                                 ),
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 4),
@@ -139,6 +140,7 @@ class MatchesScreen extends StatelessWidget {
                                       ? Colors.grey.shade400
                                       : Colors.grey.shade600,
                                 ),
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],

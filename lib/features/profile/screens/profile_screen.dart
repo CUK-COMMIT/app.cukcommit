@@ -234,6 +234,8 @@ class ProfileScreen extends StatelessWidget {
                             children: [
                               Text(
                                 '${profile.name ?? "Unknown"}, ${profile.program ?? ""}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,

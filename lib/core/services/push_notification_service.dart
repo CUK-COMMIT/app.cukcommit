@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cuk_commit/core/routes/route_names.dart';
+import 'package:cuk_commit/features/matching/screens/like_preview_screen.dart';
 import 'package:cuk_commit/features/notifications/repositories/notification_repository.dart';
 import 'package:cuk_commit/features/profile/screens/shared_profile_loader_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -40,8 +41,28 @@ class PushNotificationService {
   GlobalKey<NavigatorState>? _navigatorKey;
   Map<String, dynamic>? _pendingData;
   bool _initialized = false;
+  bool _permissionRequested = false;
 
   bool get hasPendingNavigation => _pendingData != null;
+
+  /// Requests OS notification permission once (called after the user reaches
+  /// the Discover screen rather than on cold app start) and syncs the FCM token.
+  Future<void> requestNotificationPermission() async {
+    if (_permissionRequested) return;
+    _permissionRequested = true;
+    try {
+      await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      await syncToken();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('PushNotificationService.requestPermission error: $e');
+      }
+    }
+  }
 
   Future<void> initialize(GlobalKey<NavigatorState> navigatorKey) async {
     if (_initialized) return;
@@ -50,14 +71,7 @@ class PushNotificationService {
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-    // 1. Request OS notification permission
-    await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    // 2. Initialize flutter_local_notifications (for foreground tray + taps)
+    // 1. Initialize flutter_local_notifications (for foreground tray + taps)
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings();
@@ -200,12 +214,29 @@ class PushNotificationService {
     }
     if (nav == null || !nav.mounted) return;
 
+    final type = data['type']?.toString();
     final route = data['route']?.toString();
     final chatId = data['chat_id']?.toString();
     final otherId = data['other_id']?.toString();
+    final notificationId = data['notification_id']?.toString();
 
     try {
-      if (route == '/chat' && chatId != null && chatId.isNotEmpty) {
+      if ((route == '/like-preview' || type == 'like') &&
+          otherId != null &&
+          otherId.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final currentNav = _navigatorKey?.currentState;
+          if (currentNav == null || !currentNav.mounted) return;
+          currentNav.push(
+            MaterialPageRoute(
+              builder: (_) => LikePreviewScreen(
+                likerUserId: otherId,
+                notificationId: notificationId,
+              ),
+            ),
+          );
+        });
+      } else if (route == '/chat' && chatId != null && chatId.isNotEmpty) {
         final room = await NotificationRepository().getChatRoomById(chatId);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           final currentNav = _navigatorKey?.currentState;

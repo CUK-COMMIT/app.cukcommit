@@ -7,6 +7,7 @@ class ImageGestureDetector extends StatelessWidget {
   final VoidCallback? onTapRight;
   final Function(DragEndDetails)? onHorizontalDragEnd;
   final Function(DragStartDetails)? onHorizontalDragStart;
+  final Function(DragEndDetails)? onVerticalDragEnd;
   final VoidCallback? onLongPress;
 
   const ImageGestureDetector({
@@ -17,6 +18,7 @@ class ImageGestureDetector extends StatelessWidget {
     this.onTapRight,
     this.onHorizontalDragEnd,
     this.onHorizontalDragStart,
+    this.onVerticalDragEnd,
     this.onLongPress,
   });
 
@@ -28,6 +30,7 @@ class ImageGestureDetector extends StatelessWidget {
       // onTapRight: onTapRight,
       onHorizontalDragEnd: onHorizontalDragEnd,
       onHorizontalDragStart: onHorizontalDragStart,
+      onVerticalDragEnd: onVerticalDragEnd,
       onLongPress: onLongPress,
       child: Stack(
         children: [

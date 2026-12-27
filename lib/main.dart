@@ -1,4 +1,5 @@
 import 'package:cuk_commit/core/services/analytics_service.dart';
+import 'package:cuk_commit/core/services/deep_link_service.dart';
 import 'package:cuk_commit/core/services/push_notification_service.dart';
 import 'package:cuk_commit/core/utils/network_safe.dart';
 import 'package:cuk_commit/features/chat/providers/chat_provider.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
   });
 
   await PushNotificationService.instance.initialize(navigatorKey);
+  await DeepLinkService.instance.initialize(navigatorKey);
 
   Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
     final user = data.session?.user;

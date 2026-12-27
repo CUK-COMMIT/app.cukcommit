@@ -149,6 +149,15 @@ class ProfileRepository {
             })
             .eq('id', user.id),
       );
+
+      try {
+        await _client.functions.invoke(
+          'generateEmbedding',
+          body: {'user_id': user.id},
+        );
+      } catch (_) {
+        // A failed embedding shouldn't block saving the profile.
+      }
     } catch (e) {
       // print('Error updating profile: $e');
       throw Exception('Failed to update profile');
